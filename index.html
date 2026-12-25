@@ -2619,12 +2619,38 @@ function rosterValidate(raw){
   });
   return {version:1,own:raw.own.trim(),entries:[...new Map(entries.map(e=>[e.name+'\u0000'+e.date,e])).values()],briefings:rosterValidateBriefings(raw.briefings)};
 }
-let rosterAuthClient=null,rosterUser=null,ownerRoster=null,rosterAuthEmail='',rosterAuthMessage='',rosterAuthBusy=false,rosterAuthGeneration=0;
+let rosterAuthClient=null,rosterUser=null,ownerRoster=null,rosterAuthEmail='',rosterAuthMessage='',rosterAuthBusy=false,rosterAuthGeneration=0,rosterPasswordMode=false;
 function rosterLocalRead(){try{const raw=JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY)||'null');if(raw)return rosterValidate(raw)}catch(e){console.warn('Không đọc được lịch ca cục bộ')}return {version:1,own:'',entries:[],briefings:[]}}
 function rosterRead(){const local=rosterLocalRead();if(!ownerRoster)return local;return {version:1,own:ownerRoster.own,entries:[...new Map([...local.entries,...ownerRoster.entries].map(e=>[e.name+'\u0000'+e.date,e])).values()],briefings:[...new Map([...(local.briefings||[]),...(ownerRoster.briefings||[])].map(e=>[e.id,e])).values()]}}
 function rosterAuthPanel(){
-  if(rosterUser)return `<div class="roster-auth-panel"><div><strong>Đã đăng nhập lịch riêng</strong><small>${esc(rosterUser.email||'')} · ${ownerRoster?`${ownerRoster.entries.length} ca đã đồng bộ`:'Chưa có bảng ca trên máy chủ'}</small></div><div class="cal-add-actions"><button type="button" id="rosterCloudRefresh">Làm mới</button><button type="button" id="rosterSignOut">Đăng xuất</button></div></div>`;
-  return `<div class="roster-auth-panel"><div><strong>Đăng nhập để đồng bộ lịch riêng</strong><small>Chỉ tài khoản được cấp quyền mới đọc được bảng ca trên máy chủ.</small></div><form id="rosterLoginForm"><label for="rosterEmail">Email</label><input id="rosterEmail" type="email" value="${esc(rosterAuthEmail)}" placeholder="Email của bạn" autocomplete="email" required><button class="primary-button" type="submit" ${rosterAuthBusy?'disabled':''}>Gửi liên kết đăng nhập</button></form>${rosterAuthEmail?`<form id="rosterOtpForm"><label for="rosterOtp">Mã xác nhận (nếu email có mã)</label><input id="rosterOtp" type="text" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="Mã xác nhận"><button type="submit" ${rosterAuthBusy?'disabled':''}>Xác nhận mã</button></form>`:''}${rosterAuthMessage?`<p class="roster-auth-message" role="status">${esc(rosterAuthMessage)}</p>`:''}</div>`;
+  const status=rosterAuthMessage?`<p class="roster-auth-message" role="status">${esc(rosterAuthMessage)}</p>`:'';
+  if(rosterUser)return `<div class="roster-auth-panel"><div><strong>Đã đăng nhập lịch riêng</strong><small>${esc(rosterUser.email||'')} · ${ownerRoster?`${ownerRoster.entries.length} ca đã đồng bộ · ${(ownerRoster.briefings||[]).length} nội dung ca`:'Chưa có bảng ca trên máy chủ'}</small></div><div class="cal-add-actions"><button type="button" id="rosterCloudRefresh">Làm mới</button><button type="button" id="rosterChangePassword">Đổi mật khẩu</button><button type="button" id="rosterSignOut">Đăng xuất</button></div>${rosterPasswordMode?`<form id="rosterNewPasswordForm"><label for="rosterNewPassword">Mật khẩu mới</label><input id="rosterNewPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Ít nhất 8 ký tự"><label for="rosterConfirmPassword">Nhập lại mật khẩu</label><input id="rosterConfirmPassword" type="password" autocomplete="new-password" minlength="8" required><button type="submit" class="primary-button" ${rosterAuthBusy?'disabled':''}>Lưu mật khẩu</button></form>`:''}${status}</div>`;
+  return `<div class="roster-auth-panel"><div><strong>Đăng nhập để đồng bộ lịch riêng</strong><small>Dùng email và mật khẩu của tài khoản lịch riêng. Chỉ tài khoản được cấp quyền mới đọc được lịch trên máy chủ.</small></div><form id="rosterLoginForm"><label for="rosterEmail">Email</label><input id="rosterEmail" type="email" value="${esc(rosterAuthEmail)}" placeholder="Email của bạn" autocomplete="username" required><label for="rosterPassword">Mật khẩu</label><input id="rosterPassword" type="password" autocomplete="current-password" placeholder="Mật khẩu của bạn" required><button class="primary-button" type="submit" ${rosterAuthBusy?'disabled':''}>Đăng nhập</button></form><div class="cal-add-actions"><button type="button" id="rosterResetPassword" ${rosterAuthBusy?'disabled':''}>Quên mật khẩu?</button><button type="button" id="rosterMagicLink" ${rosterAuthBusy?'disabled':''}>Gửi liên kết đăng nhập</button></div>${rosterAuthEmail?`<form id="rosterOtpForm"><label for="rosterOtp">Mã xác nhận (nếu email có mã)</label><input id="rosterOtp" type="text" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="Mã xác nhận"><button type="submit" ${rosterAuthBusy?'disabled':''}>Xác nhận mã</button></form>`:''}${status}</div>`;
+}
+async function rosterPasswordLogin(email,password){
+  if(rosterAuthBusy)return;
+  const client=rosterGetClient();if(!client){rosterAuthMessage='Chưa kết nối được máy chủ.';render();return}
+  rosterAuthEmail=email.trim();rosterAuthBusy=true;rosterAuthMessage='Đang đăng nhập…';render();
+  try{const {error}=await client.auth.signInWithPassword({email:rosterAuthEmail,password});if(error)throw error;await rosterCloudRefresh(true)}
+  catch(e){rosterAuthMessage=e?.code==='invalid_credentials'?'Email hoặc mật khẩu không đúng. Nếu quên mật khẩu, chọn Quên mật khẩu.':'Không đăng nhập được. '+(e?.message||'Hãy thử lại.')}
+  finally{rosterAuthBusy=false;render()}
+}
+async function rosterResetPassword(email){
+  if(rosterAuthBusy)return;
+  const client=rosterGetClient();if(!client){rosterAuthMessage='Chưa kết nối được máy chủ.';render();return}
+  rosterAuthEmail=email.trim();rosterAuthBusy=true;rosterAuthMessage='Đang gửi yêu cầu…';render();
+  try{const {error}=await client.auth.resetPasswordForEmail(rosterAuthEmail,{redirectTo:location.origin+location.pathname});if(error)throw error;rosterAuthMessage='Nếu email đã đăng ký, hãy mở liên kết đặt lại mật khẩu trong hộp thư. Sau đó nhập mật khẩu mới tại đây.'}
+  catch(e){rosterAuthMessage='Không gửi được yêu cầu: '+(e?.message||'Hãy thử lại sau.')}
+  finally{rosterAuthBusy=false;render()}
+}
+async function rosterSavePassword(password,confirmation){
+  if(rosterAuthBusy||!rosterUser)return;
+  if(password.length<8||password!==confirmation){rosterAuthMessage='Mật khẩu phải có ít nhất 8 ký tự và hai ô phải giống nhau.';render();return}
+  const client=rosterGetClient();if(!client)return;
+  rosterAuthBusy=true;render();
+  try{const {error}=await client.auth.updateUser({password});if(error)throw error;rosterPasswordMode=false;rosterAuthMessage='Đã lưu mật khẩu mới.'}
+  catch(e){rosterAuthMessage='Không đổi được mật khẩu: '+(e?.message||'Hãy thử lại.')}
+  finally{rosterAuthBusy=false;render()}
 }
 function rosterGetClient(){
   if(!rosterAuthClient&&window.supabase)rosterAuthClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storageKey:'hyowii-private-roster-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
@@ -2652,7 +2678,7 @@ async function rosterSendLink(email){
   if(rosterAuthBusy)return;
   const client=rosterGetClient();if(!client){rosterAuthMessage='Chưa kết nối được máy chủ.';render();return}
   rosterAuthBusy=true;rosterAuthEmail=email.trim();rosterAuthMessage='Đang gửi liên kết…';render();
-  try{const {error}=await client.auth.signInWithOtp({email:rosterAuthEmail,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});if(error)throw error;rosterAuthMessage='Kiểm tra hộp thư và mở liên kết trên cùng trình duyệt. Nếu nhận mã, nhập mã bên dưới.'}
+  try{const {error}=await client.auth.signInWithOtp({email:rosterAuthEmail,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});if(error)throw error;rosterAuthMessage='Kiểm tra hộp thư và mở liên kết trên cùng trình duyệt. Nếu nhận mã, nhập mã bên dưới.'}
   catch(e){rosterAuthMessage='Không gửi được email: '+(e?.message||'Thử lại sau.')}
   finally{rosterAuthBusy=false;render()}
 }
@@ -2667,17 +2693,22 @@ async function rosterVerifyCode(token){
 async function rosterLogout(){
   const client=rosterGetClient();if(!client)return;
   const {error}=await client.auth.signOut({scope:'local'});if(error){notify('Không đăng xuất được. Vui lòng thử lại.');return}
-  ++rosterAuthGeneration;rosterUser=null;ownerRoster=null;rosterAuthEmail='';rosterAuthMessage='Đã đăng xuất lịch trên máy chủ.';render();
+  ++rosterAuthGeneration;rosterUser=null;ownerRoster=null;rosterPasswordMode=false;rosterAuthEmail='';rosterAuthMessage='Đã đăng xuất lịch trên máy chủ.';render();
 }
 function bindRosterAuth(){
-  const login=$('#rosterLoginForm');if(login)login.onsubmit=e=>{e.preventDefault();rosterSendLink($('#rosterEmail').value)};
+  const login=$('#rosterLoginForm');if(login)login.onsubmit=e=>{e.preventDefault();rosterPasswordLogin($('#rosterEmail').value,$('#rosterPassword').value)};
+  const emailAction=action=>{const input=$('#rosterEmail');if(input?.reportValidity())action(input.value)};
+  const magic=$('#rosterMagicLink');if(magic)magic.onclick=()=>emailAction(rosterSendLink);
+  const reset=$('#rosterResetPassword');if(reset)reset.onclick=()=>emailAction(rosterResetPassword);
+  const change=$('#rosterChangePassword');if(change)change.onclick=()=>{rosterPasswordMode=!rosterPasswordMode;render()};
+  const newPassword=$('#rosterNewPasswordForm');if(newPassword)newPassword.onsubmit=e=>{e.preventDefault();rosterSavePassword($('#rosterNewPassword').value,$('#rosterConfirmPassword').value)};
   const otp=$('#rosterOtpForm');if(otp)otp.onsubmit=e=>{e.preventDefault();rosterVerifyCode($('#rosterOtp').value)};
   const refresh=$('#rosterCloudRefresh');if(refresh)refresh.onclick=async()=>{refresh.disabled=true;await rosterCloudRefresh(true);render()};
   const signout=$('#rosterSignOut');if(signout)signout.onclick=()=>rosterLogout();
 }
 function initRosterAuth(){
   const client=rosterGetClient();if(!client)return;
-  client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){++rosterAuthGeneration;rosterUser=null;ownerRoster=null;setTimeout(render,0)}else if(['SIGNED_IN','TOKEN_REFRESHED','INITIAL_SESSION'].includes(event)){setTimeout(async()=>{await rosterCloudRefresh(event==='SIGNED_IN');render()},0)}});
+  client.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){rosterPasswordMode=true;setTimeout(async()=>{await rosterCloudRefresh();ui.section='work';ui.workView='roster';render()},0)}else if(event==='SIGNED_OUT'){++rosterAuthGeneration;rosterUser=null;ownerRoster=null;rosterPasswordMode=false;setTimeout(render,0)}else if(['SIGNED_IN','TOKEN_REFRESHED','INITIAL_SESSION'].includes(event)){setTimeout(async()=>{await rosterCloudRefresh(event==='SIGNED_IN');render()},0)}});
 }
 function rosterTime(code){if(code==='公')return 'Nghỉ';const pair=ROSTER_SHIFT_TIMES[String(code).replace(/\*$/,'')];return pair?`${pair[0]}–${pair[1]}${pair[1]<pair[0]?' (+1 ngày)':''}`:'Chưa có giờ tham khảo'}
 function rosterPersonalEvents(){
@@ -2715,7 +2746,7 @@ function renderWork(){
     <button data-work-view="roster" class="${ui.workView==='roster'?'active':''}"><span>▦</span><span><b>Lịch đồng nghiệp</b><small>Ca làm & ngày nghỉ</small></span></button>
     <button data-work-view="knowledge" class="${ui.workView==='knowledge'?'active':''}"><span>▤</span><span><b>Kiến thức hữu ích</b><small>${data.knowledge.length} nội dung</small></span></button>
   </div>
-  ${ui.workView==='tasks'?`<div class="cal-layout-switch"><button data-work-task-view="calendar" class="${ui.workTaskView==='calendar'?'active':''}">▦ Lịch</button><button data-work-task-view="list" class="${ui.workTaskView==='list'?'active':''}">≡ Danh sách</button></div>`+(ui.workTaskView==='calendar'?renderWorkCalendar(matching):renderTasksPanel(tasks)):ui.workView==='roster'?renderRoster():`<button class="primary-button" id="openKnowledgeModal" style="margin-bottom:16px">＋ Thêm kiến thức mới</button>`+renderKnowledgeSections()}`;
+  ${ui.workView==='tasks'?` ${!rosterUser?`<div class="roster-auth-panel"><div><strong>Lịch làm riêng chưa đồng bộ</strong><small>Đăng nhập để xem ca làm, lịch đồng nghiệp và nội dung trong ngày.</small></div><div class="cal-add-actions"><button type="button" data-work-view="roster">Đăng nhập lịch riêng</button></div></div>`:''}<div class="cal-layout-switch"><button data-work-task-view="calendar" class="${ui.workTaskView==='calendar'?'active':''}">▦ Lịch</button><button data-work-task-view="list" class="${ui.workTaskView==='list'?'active':''}">≡ Danh sách</button></div>`+(ui.workTaskView==='calendar'?renderWorkCalendar(matching):renderTasksPanel(tasks)):ui.workView==='roster'?renderRoster():`<button class="primary-button" id="openKnowledgeModal" style="margin-bottom:16px">＋ Thêm kiến thức mới</button>`+renderKnowledgeSections()}`;
 }
 function renderTasksPanel(tasks){
   return `<article class="panel tasks-panel">
