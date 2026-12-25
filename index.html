@@ -545,7 +545,7 @@
 @media(max-width:620px){.work-calendar{padding:12px}.cal-grid{min-width:510px;grid-template-columns:repeat(7,minmax(72px,1fr))}.cal-cell{min-height:94px;padding:3px}.cal-nav h2{font-size:16px}.cal-agenda-row{grid-template-columns:64px minmax(0,1fr) auto;gap:6px}.cal-add-actions{gap:4px}.cal-add-actions button:not(.primary-button){padding:6px 8px;font-size:13px}.cal-agenda-actions button{padding:2px 6px}.cal-event{font-size:11px}}
 
 .work-tabs{grid-template-columns:repeat(3,minmax(0,1fr));max-width:100%;width:100%}.work-tabs button{min-width:0}.work-tabs button b{overflow-wrap:anywhere}.roster-panel{max-width:100%}.roster-privacy{font-size:13px;color:var(--muted);margin:9px 0 14px}.roster-import-button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font:inherit;font-weight:700;background:var(--pink);color:white;padding:8px 13px;border-radius:10px}.roster-tools{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:15px}.roster-tools label{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}.roster-tools input,.roster-tools button{font:inherit;padding:7px 10px;border:1px solid var(--line);background:white;color:var(--ink);border-radius:9px;min-height:38px}.roster-tools button{color:var(--deep);cursor:pointer}.roster-scroll{overflow:auto;max-height:540px;border:1px solid var(--line);border-radius:12px}.roster-table{border-collapse:separate;border-spacing:0;white-space:nowrap;min-width:max-content;font-size:13px;width:100%;background:white}.roster-table th,.roster-table td{text-align:center;padding:5px 6px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}.roster-table th{background:#fdf1f6;color:var(--ink);font-weight:600}.roster-table thead th{position:sticky;top:0;z-index:2}.roster-table th:first-child{position:sticky;left:0;min-width:140px;text-align:left;z-index:3;padding:8px 12px}.roster-table thead th:first-child{z-index:4}.roster-table thead button{display:grid;gap:1px;place-items:center;width:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;min-width:38px}.roster-table thead button small{color:var(--muted);font-size:11px}.roster-table .roster-selected{background:#fce0ed}.roster-code{display:inline-block;min-width:32px;padding:3px 6px;border:0;border-radius:6px;font:inherit;font-weight:650;text-align:center}.roster-table .roster-code{cursor:pointer}.roster-code.shift{color:#795cb2;background:#eee6fa}.roster-code.off{color:#4d8c6b;background:#e8f6ec}.roster-code.blank{color:#c4b3c2;background:transparent}.roster-own th,.roster-detail tr.roster-own{background:#ffe1ee;color:var(--deep)}.roster-own th small{font-size:11px}.roster-my-shift{font-weight:700;color:var(--deep);font-size:14px;padding:5px 10px;background:#fff0f6;border-radius:10px}.roster-detail{width:100%;border-collapse:collapse;font-size:14px}.roster-detail th,.roster-detail td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}.roster-detail th{color:var(--muted);font-weight:600}.roster-detail th:nth-child(2),.roster-detail td:nth-child(2){text-align:center}.roster-panel [hidden]{display:none!important}@media(max-width:620px){.work-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.work-tabs button{padding:8px 5px;gap:3px;font-size:12px}.work-tabs button>span:first-child{display:none}.roster-tools input{max-width:155px}.roster-detail{font-size:12px}.roster-table th:first-child{min-width:110px;max-width:135px;white-space:normal;overflow-wrap:anywhere}}
-</style>
+.roster-auth-panel{margin-top:12px;padding:13px;border:1px solid var(--line);background:#fff7fb;border-radius:12px;display:grid;gap:12px}.roster-auth-panel strong{color:var(--ink);display:block}.roster-auth-panel small{display:block;color:var(--muted)}.roster-auth-panel form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.roster-auth-panel label{font-size:13px;color:var(--muted);font-weight:600}.roster-auth-panel input{min-width:180px;flex:1;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:white}.roster-auth-panel button:not(.primary-button){border:1px solid var(--line);background:white;color:var(--deep);font:inherit;padding:7px 11px;border-radius:9px;cursor:pointer}.roster-auth-message{font-size:13px;color:var(--deep);margin:0}.roster-auth-panel .primary-button{min-height:38px;padding:7px 12px;font-size:14px}</style>
 </head>
 <body>
 <div class="app-shell">
@@ -715,7 +715,7 @@ const SUPABASE_URL = 'https://efzlsorkrvpmouzaeoze.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmemxzb3JrcnZwbW91emFlb3plIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODczMjYyMDMsImV4cCI6MjEwMjkwMjIwM30.5y93jXVX5HeKIfdSKCPJDHDyIEYW-u8TXX4Jv0YgP5E';
 let sb = null;
 try{
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,{auth:{storageKey:'hyowii-finance-anon',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 }catch(e){
   console.error('Không thể khởi tạo Supabase client:', e);
 }
@@ -2605,7 +2605,66 @@ function rosterValidate(raw){
   });
   return {version:1,own:raw.own.trim(),entries:[...new Map(entries.map(e=>[e.name+'\u0000'+e.date,e])).values()]};
 }
-function rosterRead(){try{const raw=JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY)||'null');if(raw)return rosterValidate(raw)}catch(e){console.warn('Không đọc được lịch ca cục bộ')}return {version:1,own:'',entries:[]}}
+let rosterAuthClient=null,rosterUser=null,ownerRoster=null,rosterAuthEmail='',rosterAuthMessage='',rosterAuthBusy=false,rosterAuthGeneration=0;
+function rosterLocalRead(){try{const raw=JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY)||'null');if(raw)return rosterValidate(raw)}catch(e){console.warn('Không đọc được lịch ca cục bộ')}return {version:1,own:'',entries:[]}}
+function rosterRead(){const local=rosterLocalRead();if(!ownerRoster)return local;return {version:1,own:ownerRoster.own,entries:[...new Map([...local.entries,...ownerRoster.entries].map(e=>[e.name+'\u0000'+e.date,e])).values()]}}
+function rosterAuthPanel(){
+  if(rosterUser)return `<div class="roster-auth-panel"><div><strong>Đã đăng nhập lịch riêng</strong><small>${esc(rosterUser.email||'')} · ${ownerRoster?`${ownerRoster.entries.length} ca đã đồng bộ`:'Chưa có bảng ca trên máy chủ'}</small></div><div class="cal-add-actions"><button type="button" id="rosterCloudRefresh">Làm mới</button><button type="button" id="rosterSignOut">Đăng xuất</button></div></div>`;
+  return `<div class="roster-auth-panel"><div><strong>Đăng nhập để đồng bộ lịch riêng</strong><small>Chỉ tài khoản được cấp quyền mới đọc được bảng ca trên máy chủ.</small></div><form id="rosterLoginForm"><label for="rosterEmail">Email</label><input id="rosterEmail" type="email" value="${esc(rosterAuthEmail)}" placeholder="Email của bạn" autocomplete="email" required><button class="primary-button" type="submit" ${rosterAuthBusy?'disabled':''}>Gửi liên kết đăng nhập</button></form>${rosterAuthEmail?`<form id="rosterOtpForm"><label for="rosterOtp">Mã xác nhận (nếu email có mã)</label><input id="rosterOtp" type="text" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="Mã xác nhận"><button type="submit" ${rosterAuthBusy?'disabled':''}>Xác nhận mã</button></form>`:''}${rosterAuthMessage?`<p class="roster-auth-message" role="status">${esc(rosterAuthMessage)}</p>`:''}</div>`;
+}
+function rosterGetClient(){
+  if(!rosterAuthClient&&window.supabase)rosterAuthClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storageKey:'hyowii-private-roster-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
+  return rosterAuthClient;
+}
+async function rosterCloudRefresh(selectFirst=false){
+  const client=rosterGetClient();
+  if(!client)return;
+  const generation=++rosterAuthGeneration;
+  try{
+    const {data:{session},error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;
+    if(generation!==rosterAuthGeneration)return;
+    if(!session){rosterUser=null;ownerRoster=null;return}
+    const {data:{user},error:userError}=await client.auth.getUser();if(userError||!user)throw userError||Error('Không xác thực được tài khoản');
+    if(generation!==rosterAuthGeneration)return;
+    const {data:row,error}=await client.from('private_staff_roster').select('payload,updated_at').eq('owner_id',user.id).maybeSingle();
+    if(generation!==rosterAuthGeneration)return;
+    if(error)throw error;
+    rosterUser=user;ownerRoster=row?rosterValidate(row.payload):null;
+    if(selectFirst&&ownerRoster?.entries.length){const first=ownerRoster.entries.map(e=>e.date).sort()[0];ui.rosterDate=first;ui.calendarDate=first}
+    rosterAuthMessage=ownerRoster?'Lịch đã đồng bộ.':'Đã đăng nhập; nhờ ChatGPT cập nhật bảng ca vào tài khoản này.';
+  }catch(e){if(generation!==rosterAuthGeneration)return;rosterUser=null;ownerRoster=null;rosterAuthMessage='Chưa kết nối được lịch riêng. '+(e?.message||'Hãy thử lại.')}
+}
+async function rosterSendLink(email){
+  if(rosterAuthBusy)return;
+  const client=rosterGetClient();if(!client){rosterAuthMessage='Chưa kết nối được máy chủ.';render();return}
+  rosterAuthBusy=true;rosterAuthEmail=email.trim();rosterAuthMessage='Đang gửi liên kết…';render();
+  try{const {error}=await client.auth.signInWithOtp({email:rosterAuthEmail,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});if(error)throw error;rosterAuthMessage='Kiểm tra hộp thư và mở liên kết trên cùng trình duyệt. Nếu nhận mã, nhập mã bên dưới.'}
+  catch(e){rosterAuthMessage='Không gửi được email: '+(e?.message||'Thử lại sau.')}
+  finally{rosterAuthBusy=false;render()}
+}
+async function rosterVerifyCode(token){
+  if(rosterAuthBusy||!rosterAuthEmail)return;
+  const client=rosterGetClient();if(!client)return;
+  rosterAuthBusy=true;
+  try{const {error}=await client.auth.verifyOtp({email:rosterAuthEmail,token:token.trim(),type:'email'});if(error)throw error;await rosterCloudRefresh(true)}
+  catch(e){rosterAuthMessage='Mã không hợp lệ hoặc đã hết hạn.'}
+  finally{rosterAuthBusy=false;render()}
+}
+async function rosterLogout(){
+  const client=rosterGetClient();if(!client)return;
+  const {error}=await client.auth.signOut({scope:'local'});if(error){notify('Không đăng xuất được. Vui lòng thử lại.');return}
+  ++rosterAuthGeneration;rosterUser=null;ownerRoster=null;rosterAuthEmail='';rosterAuthMessage='Đã đăng xuất lịch trên máy chủ.';render();
+}
+function bindRosterAuth(){
+  const login=$('#rosterLoginForm');if(login)login.onsubmit=e=>{e.preventDefault();rosterSendLink($('#rosterEmail').value)};
+  const otp=$('#rosterOtpForm');if(otp)otp.onsubmit=e=>{e.preventDefault();rosterVerifyCode($('#rosterOtp').value)};
+  const refresh=$('#rosterCloudRefresh');if(refresh)refresh.onclick=async()=>{refresh.disabled=true;await rosterCloudRefresh(true);render()};
+  const signout=$('#rosterSignOut');if(signout)signout.onclick=()=>rosterLogout();
+}
+function initRosterAuth(){
+  const client=rosterGetClient();if(!client)return;
+  client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){++rosterAuthGeneration;rosterUser=null;ownerRoster=null;setTimeout(render,0)}else if(['SIGNED_IN','TOKEN_REFRESHED','INITIAL_SESSION'].includes(event)){setTimeout(async()=>{await rosterCloudRefresh(event==='SIGNED_IN');render()},0)}});
+}
 function rosterTime(code){if(code==='公')return 'Nghỉ';const pair=ROSTER_SHIFT_TIMES[String(code).replace(/\*$/,'')];return pair?`${pair[0]}–${pair[1]}${pair[1]<pair[0]?' (+1 ngày)':''}`:'Chưa có giờ tham khảo'}
 function rosterPersonalEvents(){
   const r=rosterRead(),manualDates=new Set(data.tasks.filter(t=>calKind(t)!=='task').map(calDueDay));
@@ -2618,15 +2677,16 @@ function renderRoster(){
   const entries=roster.entries.filter(e=>e.date.startsWith(prefix)),names=[...new Set(entries.map(e=>e.name))],search=(ui.rosterSearch||'').toLocaleLowerCase(),visible=names.filter(n=>n.toLocaleLowerCase().includes(search)&&match(n));
   const map=new Map(entries.map(e=>[e.name+'\u0000'+e.date,e])),today=entries.filter(e=>e.date===selected&&visible.includes(e.name)).sort((a,b)=>{const key=e=>e.code==='公'?'99:99':ROSTER_SHIFT_TIMES[e.code.replace(/\*$/,'')]?.[0]||'98:98';return key(a).localeCompare(key(b))||a.name.localeCompare(b.name,'ja')});
   const own=entries.find(e=>e.date===selected&&e.name===roster.own);
-  return `<section class="panel work-calendar roster-panel"><div class="cal-toolbar"><div class="cal-nav"><button data-roster-month="-1" aria-label="Tháng trước">‹</button><h2>Tháng ${d.getMonth()+1}, ${d.getFullYear()}</h2><button data-roster-month="1" aria-label="Tháng sau">›</button></div><div class="cal-add-actions"><label class="roster-import-button" for="rosterImport">＋ Nhập bảng ca (.json)</label><input type="file" id="rosterImport" accept=".json,application/json" hidden>${roster.entries.length?'<button type="button" id="rosterExport">Xuất bản sao</button>':''}</div></div><p class="roster-privacy">Bảng phân ca chỉ lưu trong trình duyệt này. Ca của bạn tự xuất hiện ở Lịch công việc; không gửi danh sách nội bộ lên máy chủ.</p><div class="roster-tools"><label>Ngày xem <input id="rosterDateInput" type="date" value="${selected}"></label><label>Tìm đồng nghiệp <input id="rosterSearch" type="search" value="${esc(ui.rosterSearch||'')}" placeholder="Tên đồng nghiệp"></label><button type="button" data-roster-calendar="${selected}">Mở lịch ngày</button></div>${entries.length?`<div class="roster-scroll"><table class="roster-table"><thead><tr><th scope="col">Nhân viên</th>${days.map(day=>{const k=calKey(day);return `<th scope="col" class="${k===selected?'roster-selected':''}"><button data-roster-day="${k}" type="button"><strong>${day.getDate()}</strong><small>${['CN','T2','T3','T4','T5','T6','T7'][day.getDay()]}</small></button></th>`}).join('')}</tr></thead><tbody>${visible.map(name=>`<tr class="${name===roster.own?'roster-own':''}"><th scope="row">${esc(name)}${name===roster.own?' <small>• Bạn</small>':''}</th>${days.map(day=>{const k=calKey(day),e=map.get(name+'\u0000'+k);return `<td class="${k===selected?'roster-selected':''}"><button data-roster-day="${k}" type="button" class="roster-code ${e?.code==='公'?'off':e?'shift':'blank'}" title="${esc(e?rosterTime(e.code):'Chưa có lịch')}">${esc(e?.code||'—')}</button></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="cal-empty">Chưa có bảng ca tháng này. Nhập tệp lịch để xem ca làm và giờ của đồng nghiệp.</div>'}<div class="cal-agenda"><div class="cal-agenda-head"><div><h2>${esc(calDateLabel(d,true))}</h2><small>${today.filter(e=>e.code!=='公').length} đi làm · ${today.filter(e=>e.code==='公').length} nghỉ</small></div>${own?`<span class="roster-my-shift">Ca của bạn: ${esc(own.code)} · ${esc(rosterTime(own.code))}</span>`:''}</div>${today.length?`<table class="roster-detail"><thead><tr><th>Đồng nghiệp</th><th>Mã ca</th><th>Giờ làm</th></tr></thead><tbody>${today.map(e=>`<tr class="${e.name===roster.own?'roster-own':''}"><td>${esc(e.name)}${e.name===roster.own?' · Bạn':''}</td><td><span class="roster-code ${e.code==='公'?'off':'shift'}">${esc(e.code)}</span></td><td>${esc(rosterTime(e.code))}</td></tr>`).join('')}</tbody></table>`:'<div class="cal-empty">Không có lịch đã nhập cho ngày này.</div>'}</div></section>`;
+  return `<section class="panel work-calendar roster-panel"><div class="cal-toolbar"><div class="cal-nav"><button data-roster-month="-1" aria-label="Tháng trước">‹</button><h2>Tháng ${d.getMonth()+1}, ${d.getFullYear()}</h2><button data-roster-month="1" aria-label="Tháng sau">›</button></div><div class="cal-add-actions"><label class="roster-import-button" for="rosterImport">＋ Nhập bảng ca (.json)</label><input type="file" id="rosterImport" accept=".json,application/json" hidden>${roster.entries.length?'<button type="button" id="rosterExport">Xuất bản sao</button>':''}</div></div>${rosterAuthPanel()}<p class="roster-privacy">Lịch trực tuyến chỉ đọc được bằng tài khoản được cấp quyền. Bảng nhập từ tệp vẫn chỉ lưu trên thiết bị. Ca của bạn tự xuất hiện ở Lịch công việc.</p><div class="roster-tools"><label>Ngày xem <input id="rosterDateInput" type="date" value="${selected}"></label><label>Tìm đồng nghiệp <input id="rosterSearch" type="search" value="${esc(ui.rosterSearch||'')}" placeholder="Tên đồng nghiệp"></label><button type="button" data-roster-calendar="${selected}">Mở lịch ngày</button></div>${entries.length?`<div class="roster-scroll"><table class="roster-table"><thead><tr><th scope="col">Nhân viên</th>${days.map(day=>{const k=calKey(day);return `<th scope="col" class="${k===selected?'roster-selected':''}"><button data-roster-day="${k}" type="button"><strong>${day.getDate()}</strong><small>${['CN','T2','T3','T4','T5','T6','T7'][day.getDay()]}</small></button></th>`}).join('')}</tr></thead><tbody>${visible.map(name=>`<tr class="${name===roster.own?'roster-own':''}"><th scope="row">${esc(name)}${name===roster.own?' <small>• Bạn</small>':''}</th>${days.map(day=>{const k=calKey(day),e=map.get(name+'\u0000'+k);return `<td class="${k===selected?'roster-selected':''}"><button data-roster-day="${k}" type="button" class="roster-code ${e?.code==='公'?'off':e?'shift':'blank'}" title="${esc(e?rosterTime(e.code):'Chưa có lịch')}">${esc(e?.code||'—')}</button></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="cal-empty">Chưa có bảng ca tháng này. Nhập tệp lịch để xem ca làm và giờ của đồng nghiệp.</div>'}<div class="cal-agenda"><div class="cal-agenda-head"><div><h2>${esc(calDateLabel(d,true))}</h2><small>${today.filter(e=>e.code!=='公').length} đi làm · ${today.filter(e=>e.code==='公').length} nghỉ</small></div>${own?`<span class="roster-my-shift">Ca của bạn: ${esc(own.code)} · ${esc(rosterTime(own.code))}</span>`:''}</div>${today.length?`<table class="roster-detail"><thead><tr><th>Đồng nghiệp</th><th>Mã ca</th><th>Giờ làm</th></tr></thead><tbody>${today.map(e=>`<tr class="${e.name===roster.own?'roster-own':''}"><td>${esc(e.name)}${e.name===roster.own?' · Bạn':''}</td><td><span class="roster-code ${e.code==='公'?'off':'shift'}">${esc(e.code)}</span></td><td>${esc(rosterTime(e.code))}</td></tr>`).join('')}</tbody></table>`:'<div class="cal-empty">Không có lịch đã nhập cho ngày này.</div>'}</div></section>`;
 }
 function bindRoster(){
+  bindRosterAuth();
   $$('[data-roster-day]').forEach(b=>b.onclick=()=>{ui.rosterDate=b.dataset.rosterDay;ui.workView='roster';render()});
   $$('[data-roster-month]').forEach(b=>b.onclick=()=>rosterMonthMove(Number(b.dataset.rosterMonth)));
   $$('[data-roster-calendar]').forEach(b=>b.onclick=()=>{ui.calendarDate=b.dataset.rosterCalendar;ui.calendarMode='day';ui.workView='tasks';ui.workTaskView='calendar';render()});
   const input=$('#rosterDateInput');if(input)input.onchange=()=>{if(input.value){ui.rosterDate=input.value;render()}};
   const search=$('#rosterSearch');if(search)search.oninput=()=>{ui.rosterSearch=search.value;const cursor=search.selectionStart;render();const next=$('#rosterSearch');next?.focus();try{next?.setSelectionRange(cursor,cursor)}catch(e){}};
-  const imp=$('#rosterImport');if(imp)imp.onchange=async()=>{const file=imp.files?.[0];if(!file)return;try{if(file.size>3000000)throw Error('Tệp quá lớn');const incoming=rosterValidate(JSON.parse(await file.text())),old=rosterRead();const merged=rosterValidate({version:1,own:incoming.own,entries:[...old.entries,...incoming.entries]});localStorage.setItem(ROSTER_STORAGE_KEY,JSON.stringify(merged));if(incoming.entries.length){ui.rosterDate=incoming.entries.map(e=>e.date).sort()[0];ui.calendarDate=ui.rosterDate}notify(`Đã nhập ${incoming.entries.length} ca vào thiết bị`);render()}catch(e){notify('Không thể nhập bảng ca: '+e.message)}finally{imp.value=''}};
+  const imp=$('#rosterImport');if(imp)imp.onchange=async()=>{const file=imp.files?.[0];if(!file)return;try{if(file.size>3000000)throw Error('Tệp quá lớn');const incoming=rosterValidate(JSON.parse(await file.text())),old=rosterLocalRead();const merged=rosterValidate({version:1,own:incoming.own,entries:[...old.entries,...incoming.entries]});localStorage.setItem(ROSTER_STORAGE_KEY,JSON.stringify(merged));if(incoming.entries.length){ui.rosterDate=incoming.entries.map(e=>e.date).sort()[0];ui.calendarDate=ui.rosterDate}notify(`Đã nhập ${incoming.entries.length} ca vào thiết bị`);render()}catch(e){notify('Không thể nhập bảng ca: '+e.message)}finally{imp.value=''}};
   const exp=$('#rosterExport');if(exp)exp.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(rosterRead(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='lich-ca-hy-owii.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 }
 function renderWork(){
@@ -5073,6 +5133,7 @@ setInterval(async()=>{
   await processRecurringExpenses();
   restoreLastView();
   render();
+  initRosterAuth();
   await registerServiceWorker();
   await initPushIfAlreadyGranted();
 })();
