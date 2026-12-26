@@ -2685,16 +2685,19 @@ async function rosterCloudRefresh(selectFirst=false){
   try{
     const {data:{session},error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;
     if(generation!==rosterAuthGeneration)return;
-    if(!session){rosterUser=null;ownerRoster=null;return}
+    if(!session){rosterUser=null;ownerRoster=null;clearPrivateBellKnowledge();return}
     const {data:{user},error:userError}=await client.auth.getUser();if(userError||!user)throw userError||Error('Không xác thực được tài khoản');
     if(generation!==rosterAuthGeneration)return;
-    const {data:row,error}=await client.from('private_staff_roster').select('payload,updated_at').eq('owner_id',user.id).maybeSingle();
+    const [{data:row,error}]=await Promise.all([
+      client.from('private_staff_roster').select('payload,updated_at').eq('owner_id',user.id).maybeSingle(),
+      loadPrivateBellKnowledge(client,user.id,generation)
+    ]);
     if(generation!==rosterAuthGeneration)return;
     if(error)throw error;
     rosterUser=user;try{ownerRoster=row?rosterValidate(row.payload):null}catch(e){ownerRoster=null;rosterAuthMessage='Đã đăng nhập, nhưng bảng ca cần kiểm tra: '+(e?.message||'Dữ liệu không hợp lệ');return}
     if(selectFirst&&ownerRoster?.entries.length){const first=ownerRoster.entries.map(e=>e.date).sort()[0];ui.rosterDate=first;ui.calendarDate=first}
     rosterAuthMessage=ownerRoster?'Lịch đã đồng bộ.':'Đã đăng nhập; nhờ ChatGPT cập nhật bảng ca vào tài khoản này.';
-  }catch(e){if(generation!==rosterAuthGeneration)return;rosterUser=null;ownerRoster=null;rosterAuthMessage='Chưa kết nối được lịch riêng. '+(e?.message||'Hãy thử lại.')}
+  }catch(e){if(generation!==rosterAuthGeneration)return;rosterUser=null;ownerRoster=null;clearPrivateBellKnowledge();rosterAuthMessage='Chưa kết nối được lịch riêng. '+(e?.message||'Hãy thử lại.')}
 }
 async function rosterSendLink(email){
   if(rosterAuthBusy)return;
@@ -2715,7 +2718,7 @@ async function rosterVerifyCode(email,token){
 async function rosterLogout(){
   const client=rosterGetClient();if(!client)return;
   const {error}=await client.auth.signOut({scope:'local'});if(error){notify('Không đăng xuất được. Vui lòng thử lại.');return}
-  ++rosterAuthGeneration;rosterUser=null;ownerRoster=null;rosterPasswordMode=false;rosterRecoveryOpen=false;rosterAuthEmail='';rosterAuthMessage='Đã đăng xuất lịch trên máy chủ.';render();
+  ++rosterAuthGeneration;rosterUser=null;ownerRoster=null;clearPrivateBellKnowledge();rosterPasswordMode=false;rosterRecoveryOpen=false;rosterAuthEmail='';rosterAuthMessage='Đã đăng xuất lịch trên máy chủ.';render();
 }
 function bindRosterAuth(){
   const login=$('#rosterLoginForm');if(login)login.onsubmit=e=>{e.preventDefault();rosterPasswordLogin($('#rosterEmail').value,$('#rosterPassword').value)};
@@ -2731,7 +2734,7 @@ function bindRosterAuth(){
 }
 function initRosterAuth(){
   const client=rosterGetClient();if(!client)return;
-  client.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){rosterPasswordMode=true;setTimeout(async()=>{await rosterCloudRefresh();ui.section='work';ui.workView='roster';render()},0)}else if(event==='SIGNED_OUT'){++rosterAuthGeneration;rosterUser=null;ownerRoster=null;rosterPasswordMode=false;setTimeout(render,0)}else if(['SIGNED_IN','TOKEN_REFRESHED','INITIAL_SESSION'].includes(event)){setTimeout(async()=>{await rosterCloudRefresh(event==='SIGNED_IN');render()},0)}});
+  client.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY'){rosterPasswordMode=true;setTimeout(async()=>{await rosterCloudRefresh();ui.section='work';ui.workView='roster';render()},0)}else if(event==='SIGNED_OUT'){++rosterAuthGeneration;rosterUser=null;ownerRoster=null;clearPrivateBellKnowledge();rosterPasswordMode=false;setTimeout(render,0)}else if(['SIGNED_IN','TOKEN_REFRESHED','INITIAL_SESSION'].includes(event)){setTimeout(async()=>{await rosterCloudRefresh(event==='SIGNED_IN');render()},0)}});
 }
 function rosterIsOff(code){return code==='公'||code==='有'}
 function rosterTime(code){if(code==='有')return 'Nghỉ phép có lương';if(code==='公')return 'Nghỉ';const pair=ROSTER_SHIFT_TIMES[String(code).replace(/\*$/,'')];return pair?`${pair[0]}–${pair[1]}${pair[1]<pair[0]?' (+1 ngày)':''}`:'Chưa có giờ tham khảo'}
@@ -2795,7 +2798,62 @@ const KNOWLEDGE_PRESETS=[
  ['Từ vựng nghiệp vụ','Mẫu câu giao tiếp','Nghe & phản xạ','TOEIC'],
  ['Checklist ca làm','Kinh nghiệm thực tế','Lỗi cần tránh','Bài học & cải tiến']
 ];
-function knowledgeArticles(){return data.knowledge.filter(k=>k.category!==KNOWLEDGE_FOLDER_TAG)}
+let privateBellArticles=[], privateBellOwner=null, privateBellError=false;
+function knowledgeArticles(){
+  return [...data.knowledge.filter(k=>k.category!==KNOWLEDGE_FOLDER_TAG),...privateBellArticles];
+}
+async function loadPrivateBellKnowledge(client,userId,generation){
+  if(privateBellOwner!==userId)clearPrivateBellKnowledge();
+  try{
+    const {data:rows,error}=await client.from('private_bell_knowledge')
+      .select('id,title,category,content').eq('owner_id',userId).order('display_order').order('id');
+    if(generation!==rosterAuthGeneration)return;
+    if(error)throw error;
+    privateBellOwner=userId;
+    privateBellArticles=(rows||[]).map(row=>({...row,privateBell:true}));
+    privateBellError=false;
+  }catch(e){
+    if(generation!==rosterAuthGeneration)return;
+    privateBellError=true;
+    console.error('Không đọc được kiến thức Bell Service',e);
+  }
+}
+function clearPrivateBellKnowledge(){
+  privateBellArticles=[];
+  privateBellOwner=null;
+  privateBellError=false;
+  if(ann.privateBellId){
+    ann.key=null;
+    ann.privateBellId=null;
+    ann.undo=[];
+    ann.drawing=false;
+    $('#viewerModal').classList.remove('open');
+    $('#viewerContent').textContent='';
+    $('#viewerTitle').textContent='';
+    $('#viewerCategory').textContent='';
+    annCtx?.clearRect(0,0,annCanvas.width,annCanvas.height);
+  }
+}
+function privateBellArticleHTML(content){
+  return String(content||'').trim().split(/\n\n+/).map(block=>{
+    if(block.startsWith('## '))return '<h3>'+esc(block.slice(3))+'</h3>';
+    return '<p>'+esc(block).replace(/\n/g,'<br>')+'</p>';
+  }).join('');
+}
+async function updatePrivateBellArticle(id,patch){
+  const client=rosterGetClient();
+  const owner=privateBellOwner;
+  if(!client||!owner)return false;
+  const {data:row,error}=await client.from('private_bell_knowledge').update(patch)
+    .eq('owner_id',owner).eq('id',id).select('id').maybeSingle();
+  return !error&&!!row&&privateBellOwner===owner;
+}
+function privateBellNotice(){
+  if(!rosterUser)return '<div class="roster-auth-panel"><div><strong>Sổ tay Bell Service</strong><small>Đăng nhập bằng tài khoản lịch riêng để mở các chuyên đề nghiệp vụ.</small></div><div class="cal-add-actions"><button type="button" data-work-view="roster">Đăng nhập</button></div></div>';
+  if(privateBellError)return '<div class="roster-auth-panel"><div><strong>Chưa tải được sổ tay Bell Service</strong></div><div class="cal-add-actions"><button type="button" id="retryPrivateBell">Tải lại</button></div></div>';
+  if(!privateBellArticles.length)return '';
+  return '<div class="roster-auth-panel"><div><strong>Sổ tay Bell Service</strong><small>'+privateBellArticles.length+' bài trong thư viện riêng của bạn</small></div></div>';
+}
 function knowledgeCategory(k){return String(k.category||'Cần học').split(KNOWLEDGE_FOLDER_SEP)[0]}
 function knowledgeFolderId(k){return String(k.category||'').split(KNOWLEDGE_FOLDER_SEP)[1]||''}
 function knowledgeStoredCategory(cat,id){return cat+(id?KNOWLEDGE_FOLDER_SEP+id:'')}
@@ -2812,10 +2870,14 @@ function knowledgeFolderOptions(cat,selected=''){
   return '<option value="">Không có thư mục</option>'+knowledgeFolderList(cat).map(f=>'<option value="'+esc(f.id)+'" '+(selected===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('');
 }
 function knowledgeFolderFor(cat){return ui.knowledgeFilter===cat&&knowledgeFolderList(cat).some(f=>f.id===ui.knowledgeFolder)?ui.knowledgeFolder:''}
-function knowledgeItemCard(k){return '<article class="knowledge-card"><button class="card-delete" data-del-knowledge="'+esc(k.id)+'" title="Xóa">×</button><h3>'+esc(k.title)+'</h3><div class="knowledge-preview">'+(k.content||'')+'</div><footer>'+esc(knowledgeFolderName(k)||'Chưa phân thư mục')+(k.files?.length?' · 📎 '+k.files.length+' tệp':'')+'</footer><div class="kf-actions"><button data-open-knowledge="'+esc(k.id)+'">Mở & chú thích</button><button data-move-knowledge="'+esc(k.id)+'" title="Chuyển thư mục">Chuyển</button></div></article>'}
+function knowledgeItemCard(k){
+  const remove=k.privateBell?'':'<button class="card-delete" data-del-knowledge="'+esc(k.id)+'" title="Xóa">×</button>';
+  const preview=k.privateBell?'<p>'+esc(String(k.content||'').split('\n\n')[0])+'</p>':k.content||'';
+  return '<article class="knowledge-card">'+remove+'<h3>'+esc(k.title)+'</h3><div class="knowledge-preview">'+preview+'</div><footer>'+esc(knowledgeFolderName(k)||'Chưa phân thư mục')+(k.privateBell?' · Riêng tư':'')+(k.files?.length?' · 📎 '+k.files.length+' tệp':'')+'</footer><div class="kf-actions"><button data-open-knowledge="'+esc(k.id)+'">Mở & chú thích</button><button data-move-knowledge="'+esc(k.id)+'" title="Chuyển thư mục">Chuyển</button></div></article>';
+}
 function renderKnowledgeSections(){
   const shown=ui.knowledgeFilter==='Tất cả'?KNOWLEDGE_CATS:[ui.knowledgeFilter];
-  return '<div class="knowledge-filter"><span>THƯ VIỆN KIẾN THỨC</span><div class="filter-chips">'+['Tất cả',...KNOWLEDGE_CATS].map(c=>'<button data-knowledge-filter="'+esc(c)+'" class="'+(ui.knowledgeFilter===c?'active':'')+'">'+esc(c)+'</button>').join('')+'</div></div><div class="knowledge-sections '+(shown.length===1?'kf-single':'')+'">'+shown.map(c=>{
+  return privateBellNotice()+'<div class="knowledge-filter"><span>THƯ VIỆN KIẾN THỨC</span><div class="filter-chips">'+['Tất cả',...KNOWLEDGE_CATS].map(c=>'<button data-knowledge-filter="'+esc(c)+'" class="'+(ui.knowledgeFilter===c?'active':'')+'">'+esc(c)+'</button>').join('')+'</div></div><div class="knowledge-sections '+(shown.length===1?'kf-single':'')+'">'+shown.map(c=>{
     const all=knowledgeArticles().filter(k=>knowledgeCategory(k)===c),folders=knowledgeFolderList(c),active=knowledgeFolderFor(c),folder=folders.find(f=>f.id===active);
     const items=all.filter(k=>match(k.title+' '+String(k.content||'').replace(/<[^>]+>/g,' ')+' '+knowledgeFolderName(k)));
     const visible=folder?items.filter(k=>knowledgeFolderId(k)===active):ui.search?items:items.filter(k=>!folders.some(f=>f.id===knowledgeFolderId(k)));
@@ -2849,9 +2911,16 @@ function knowledgeMetaModal(mode,cat,id=''){
     if(mode==='move'){
       const selected=dest.value,categoryValue=category.value,newCategory=knowledgeStoredCategory(categoryValue,selected);
       save.disabled=true;
-      const old=article.category;article.category=newCategory;
-      if(sb){const ok=await dbUpdate('knowledge',article.id,{category:newCategory});if(!ok){article.category=old;saveLocalCache();save.disabled=false;error.textContent='Không thể đồng bộ. Hãy thử lại.';return}}
-      else saveLocalCache();
+      const old=article.category;
+      if(article.privateBell){
+        try{
+          if(!await updatePrivateBellArticle(article.id,{category:newCategory}))throw Error('Chưa cập nhật được');
+          article.category=newCategory;
+        }catch(e){
+          save.disabled=false;error.textContent='Không thể chuyển nội dung riêng. Hãy thử lại.';return;
+        }
+      }else if(sb){article.category=newCategory;const ok=await dbUpdate('knowledge',article.id,{category:newCategory});if(!ok){article.category=old;saveLocalCache();save.disabled=false;error.textContent='Không thể đồng bộ. Hãy thử lại.';return}}
+      else{article.category=newCategory;saveLocalCache()}
       modal.classList.remove('open');save.disabled=false;ui.knowledgeFilter=categoryValue;ui.knowledgeFolder=selected;notify('Đã chuyển nội dung');render();return;
     }
     const value=name.value.trim();
@@ -2876,6 +2945,7 @@ async function knowledgeWriteFolder(id,category,name,deleted){
   data.knowledge=data.knowledge.filter(k=>k.id!==id);data.knowledge.unshift(row);saveLocalCache();return true;
 }
 function bindKnowledgeFolders(){
+  const retry=$('#retryPrivateBell');if(retry)retry.onclick=async()=>{retry.disabled=true;await rosterCloudRefresh();render()};
   $$('[data-kf-open]').forEach(b=>b.onclick=()=>{ui.knowledgeFilter=b.dataset.kfCat;ui.knowledgeFolder=b.dataset.kfOpen;render()});
   $$('[data-kf-back]').forEach(b=>b.onclick=()=>{ui.knowledgeFilter=b.dataset.kfBack;ui.knowledgeFolder='';render()});
   $$('[data-kf-create]').forEach(b=>b.onclick=()=>knowledgeMetaModal('create',b.dataset.kfCreate));
@@ -5086,27 +5156,40 @@ let ann={tool:'read',color:'#ed6e9e',drawing:false,start:null,undo:[],key:null};
 function annPoint(e){const r=annCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)*annCanvas.width/r.width,y:(e.clientY-r.top)*annCanvas.height/r.height}}
 function annSnap(){ann.undo.push(annCanvas.toDataURL());if(ann.undo.length>30)ann.undo.shift()}
 async function openViewer(id){
-  const k=data.knowledge.find(x=>x.id===id);
+  const k=knowledgeArticles().find(x=>x.id===id);
   if(!k)return;
   ann.key='k'+id;
+  ann.privateBellId=k.privateBell?id:null;
+  const viewerKey=ann.key;
   ann.undo=[];
   ann.tool='read';
   $$('[data-ann-tool]').forEach(b=>b.classList.toggle('active',b.dataset.annTool==='read'));
   $('#annotatorPaper').classList.add('read');
   $('#viewerTitle').textContent=k.title;
   $('#viewerCategory').textContent=knowledgeCategory(k)+(knowledgeFolderName(k)?' / '+knowledgeFolderName(k):'');
-  $('#viewerContent').innerHTML=k.content;
+  $('#viewerContent').innerHTML=k.privateBell?privateBellArticleHTML(k.content):k.content;
   $('#viewerModal').classList.add('open');
   annCtx.clearRect(0,0,annCanvas.width,annCanvas.height);
   let saved=null;
-  if(sb){
+  if(k.privateBell){
+    const owner=privateBellOwner;
+    try{
+      const {data:row,error}=await rosterGetClient().from('private_bell_knowledge')
+        .select('annotation').eq('owner_id',owner).eq('id',id).maybeSingle();
+      if(!error&&privateBellOwner===owner)saved=row?.annotation;
+    }catch(e){console.error('Không tải được chú thích riêng',e)}
+  }else if(sb){
     try{
       const {data:row,error}=await sb.from('hyowii_store').select('value').eq('key','ann-'+ann.key).maybeSingle();
       if(!error&&row&&row.value&&row.value.img)saved=row.value.img;
     }catch(e){console.error('Supabase ann load error:',e)}
   }
-  if(!saved)saved=localStorage.getItem('hyowii-annotation-'+ann.key);
-  if(saved){const img=new Image;img.onload=()=>annCtx.drawImage(img,0,0);img.src=saved}
+  if(!saved&&!k.privateBell)saved=localStorage.getItem('hyowii-annotation-'+viewerKey);
+  if(saved&&ann.key===viewerKey){
+    const img=new Image;
+    img.onload=()=>{if(ann.key===viewerKey)annCtx.drawImage(img,0,0)};
+    img.src=saved;
+  }
 }
 if(annCanvas){
   annCanvas.onpointerdown=e=>{
@@ -5164,6 +5247,14 @@ if($('#annClear'))$('#annClear').onclick=()=>{
 };
 if($('#annSave'))$('#annSave').onclick=async()=>{
   const url=annCanvas.toDataURL();
+  if(ann.privateBellId){
+    try{
+      const ok=await updatePrivateBellArticle(ann.privateBellId,{annotation:url});
+      notify(ok?'Đã lưu chú thích riêng':'Chưa lưu được chú thích riêng');
+    }catch(e){notify('Chưa lưu được chú thích riêng')}
+    return;
+  }
+  if(!ann.key)return;
   localStorage.setItem('hyowii-annotation-'+ann.key,url);
   notify('Đã lưu lớp chú thích');
   if(sb){
