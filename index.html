@@ -619,6 +619,28 @@
 .bell-deck-extras details details{margin-top:8px;padding:6px}
 .bell-deck-references{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:13px 0 0}
 @media(max-width:650px){.bell-map{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.bell-map-root{grid-column:1/-1;grid-row:1}.bell-map-side{grid-row:2}.bell-map-right{grid-column:2}.bell-map-root::before,.bell-map-root::after,.bell-map-left::after,.bell-map-right::before,.bell-map-left .bell-map-node::after,.bell-map-right .bell-map-node::before{display:none}.bell-map-node{height:100%;padding:7px 9px}.bell-topic-points,.bell-deck-extras{grid-template-columns:1fr}.bell-inline-photo img{max-height:440px}}
+
+.bell-language-controls{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.bell-language-controls[hidden]{display:none}
+#bellArticleLanguage{padding:10px 18px 0;margin:0}
+.bell-language-controls button{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);font-weight:700;cursor:pointer}
+.bell-language-controls button[aria-pressed="true"]{background:var(--soft);border-color:var(--deep);color:var(--ink)}
+.bell-lang-ja{display:block;font-family:system-ui,sans-serif;font-weight:inherit}
+#viewerTitle .bell-lang-ja,.bell-map-node .bell-lang-ja{margin-top:.2em}
+.bell-bi-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.bell-bi-pair>div{min-width:0;overflow-wrap:anywhere;padding:10px 14px}
+.bell-bi-pair>div+div{border-left:1px solid var(--line)}
+.bell-bi-pair h3{margin-top:0}
+.bell-bi-article [lang="ja"]{font-family:system-ui,sans-serif;line-height:1.7}
+.bell-bi-pair .bell-official-sources,.bell-bi-pair .bell-article-visual{margin:0}
+#viewerModal.bell-alternate-language .annotator-actions>:not(#jumpToBellImages),
+#viewerModal.bell-alternate-language #annotationCanvas{display:none}
+#viewerModal.bell-alternate-language .annotator-actions:has(#jumpToBellImages[hidden]){display:none}
+@media(max-width:650px){
+  .bell-bi-pair{grid-template-columns:minmax(0,1fr)}
+  .bell-bi-pair>div+div{border-left:0;border-top:1px dashed var(--line);background:var(--soft)}
+  .bell-bi-pair>div{padding:10px}
+}
 </style>
 </head>
 <body>
@@ -627,7 +649,7 @@
   <section class="workspace"><header class="topbar"><button class="menu-button" id="menuButton">☰</button><label class="search-box">⌕<input id="globalSearch" placeholder="Tìm giao dịch, công việc, ghi chú..."></label><div class="top-actions"><button class="date-button" id="monthLabel"></button><button class="primary-button" id="addButton">＋ Thêm mới</button></div></header><main class="content" id="appContent"></main></section>
 </div>
 <dialog id="bellPresentationDialog" aria-labelledby="bellLessonTitle"><header class="bell-deck-header"><h2 id="bellLessonTitle" tabindex="-1"></h2><button type="button" id="closeBellPresentation" aria-label="Đóng sơ đồ tư duy">×</button></header><div id="bellPresentationBody"></div></dialog>
-<div class="modal-wrap" id="viewerModal"><div class="modal"><header><div><span id="viewerCategory"></span><h2 id="viewerTitle"></h2></div><button id="closeViewer">×</button></header><div class="annotator-actions"><button data-ann-tool="read" class="active">Đọc</button><button data-ann-tool="pen">Bút</button><button data-ann-tool="highlight">Highlight</button><button data-ann-tool="eraser">Tẩy</button><input type="color" id="annColor" value="#ed6e9e"><button id="annUndo">↶</button><button id="annClear">Xóa hết</button><button id="annSave">Lưu</button><button type="button" id="jumpToBellImages" hidden>Ảnh tư liệu</button></div><div class="annotator-paper read" id="annotatorPaper"><div class="knowledge-document" id="viewerContent"></div><canvas id="annotationCanvas" width="1200" height="900"></canvas></div><section id="bellImageGallery" class="bell-image-gallery" aria-label="Ảnh tư liệu" hidden></section></div></div>
+<div class="modal-wrap" id="viewerModal"><div class="modal"><header><div><span id="viewerCategory"></span><h2 id="viewerTitle"></h2></div><button id="closeViewer">×</button></header><div id="bellArticleLanguage" class="bell-language-controls" role="group" aria-label="Ngôn ngữ bài đọc" hidden></div><div class="annotator-actions"><button data-ann-tool="read" class="active">Đọc</button><button data-ann-tool="pen">Bút</button><button data-ann-tool="highlight">Highlight</button><button data-ann-tool="eraser">Tẩy</button><input type="color" id="annColor" value="#ed6e9e"><button id="annUndo">↶</button><button id="annClear">Xóa hết</button><button id="annSave">Lưu</button><button type="button" id="jumpToBellImages" hidden>Ảnh tư liệu</button></div><div class="annotator-paper read" id="annotatorPaper"><div class="knowledge-document" id="viewerContent"></div><canvas id="annotationCanvas" width="1200" height="900"></canvas></div><section id="bellImageGallery" class="bell-image-gallery" aria-label="Ảnh tư liệu" hidden></section></div></div>
 <div class="modal-wrap" id="taskModal"><div class="modal modal-narrow task-modal"><header><div class="task-modal-title"><span class="task-modal-icon">✓</span><h2 id="taskModalHeading">Thêm công việc</h2></div><button id="closeTaskModal">×</button></header><div class="task-modal-body">
   <div class="task-modal-field"><label for="newTaskKind">Loại lịch</label><select id="newTaskKind"><option value="task">Công việc / học tập</option><option value="shift">Ca làm</option><option value="off">Ngày nghỉ</option></select></div>
   <div class="task-modal-field" id="taskTitleField"><label>Tên công việc</label><input id="newTaskTitle" placeholder="Ví dụ: Hoàn thành báo cáo tuần"></div>
@@ -2894,6 +2916,8 @@ function clearPrivateBellKnowledge(){
     ann.drawing=false;
     $('#viewerModal').classList.remove('open');
     resetBellImageGallery();
+    $('#bellArticleLanguage').replaceChildren();
+    $('#bellArticleLanguage').hidden=true;
     $('#viewerContent').textContent='';
     $('#viewerTitle').textContent='';
     $('#viewerCategory').textContent='';
@@ -2901,13 +2925,98 @@ function clearPrivateBellKnowledge(){
   }
 }
 
-function privateBellArticleHTML(content){
+const bellLanguages=[
+  {value:'both',label:'Song ngữ'},
+  {value:'vi',label:'Tiếng Việt',lang:'vi'},
+  {value:'ja',label:'日本語',lang:'ja'},
+];
+let bellGuideLanguage='both';
+try{
+  const savedLanguage=localStorage.getItem('hyowii-bell-language');
+  if(bellLanguages.some(language=>language.value===savedLanguage))bellGuideLanguage=savedLanguage;
+}catch(error){}
+
+function bellArticleTranslation(article){
+  return article.privateBell?privateBellDeck?.articleTranslations?.[article.id]:null;
+}
+function bellLanguageButtons(){
+  return bellLanguages.map(({value,label,lang})=>'<button type="button"'+(lang?' lang="'+lang+'"':'')+
+    ' data-bell-language="'+value+'" aria-pressed="'+(value===bellGuideLanguage)+'">'+label+'</button>').join('');
+}
+function bindBellLanguageControls(root,render){
+  $$('[data-bell-language]',root).forEach(button=>button.onclick=()=>{
+    const language=button.dataset.bellLanguage;
+    if(language===bellGuideLanguage)return;
+    bellGuideLanguage=language;
+    try{localStorage.setItem('hyowii-bell-language',language)}catch(error){}
+    render();
+    root.querySelector('[data-bell-language="'+language+'"]')?.focus({preventScroll:true});
+  });
+}
+function bellPhrase(vi,ja,mode=bellGuideLanguage){
+  if(!ja||mode==='vi')return esc(vi);
+  const japanese='<span class="bell-lang-ja" lang="ja">'+esc(ja)+'</span>';
+  return mode==='ja'?japanese:'<span lang="vi">'+esc(vi)+'</span>'+japanese;
+}
+function privateBellArticleView(article,translation){
+  if(!translation||bellGuideLanguage==='vi')return privateBellArticleHTML(article.content);
+  if(bellGuideLanguage==='ja')return '<div class="bell-bi-article" lang="ja">'+privateBellArticleHTML(translation.content,'ja')+'</div>';
+  const vietnamese=String(article.content||'').trim().split(/\n\n+/);
+  const japanese=String(translation.content||'').trim().split(/\n\n+/);
+  const blockType=block=>block.startsWith('## ')?'heading':block.startsWith('::')?block.split(/\s/,1)[0]:'text';
+  const sections=[];
+  if(vietnamese.length!==japanese.length||vietnamese.some((block,index)=>blockType(block)!==blockType(japanese[index]))){
+    sections.push('<div class="bell-bi-pair"><div lang="vi">'+privateBellArticleHTML(article.content)+'</div>'+
+      '<div lang="ja">'+privateBellArticleHTML(translation.content,'ja',false)+'</div></div>');
+  }else{
+    for(let i=0;i<vietnamese.length;i++){
+      let vi=vietnamese[i],ja=japanese[i];
+      const photo=/^::photo (\d{4})\n([\s\S]*)$/.exec(vi);
+      if(photo&&ja.startsWith('::photo '+photo[1]+'\n')){
+        sections.push('<div class="bell-inline-photo" data-bell-photo="'+photo[1]+'">'+
+          '<p lang="vi">'+esc(photo[2])+'</p><p lang="ja">'+esc(ja.slice(('::photo '+photo[1]+'\n').length))+'</p></div>');
+        continue;
+      }
+      if(blockType(vi)==='heading'){
+        while(i+1<vietnamese.length&&blockType(vietnamese[i+1])==='text'){
+          i++;
+          vi+='\n\n'+vietnamese[i];
+          ja+='\n\n'+japanese[i];
+        }
+      }
+      sections.push('<div class="bell-bi-pair"><div lang="vi">'+privateBellArticleHTML(vi)+'</div>'+
+        '<div lang="ja">'+privateBellArticleHTML(ja,'ja',false)+'</div></div>');
+    }
+  }
+  return '<div class="bell-bi-article">'+sections.join('')+'</div>';
+}
+function renderBellViewerContent(article){
+  const translation=bellArticleTranslation(article);
+  const controls=$('#bellArticleLanguage');
+  controls.hidden=!translation;
+  controls.innerHTML=translation?bellLanguageButtons():'';
+  const showAnnotations=!translation||bellGuideLanguage==='vi';
+  $('#viewerModal').classList.toggle('bell-alternate-language',!showAnnotations);
+  if(!showAnnotations){
+    ann.tool='read';
+    $$('[data-ann-tool]').forEach(button=>button.classList.toggle('active',button.dataset.annTool==='read'));
+    $('#annotatorPaper').classList.add('read');
+  }
+  $('#viewerTitle').innerHTML=bellPhrase(article.title,translation?.title);
+  $('#viewerContent').innerHTML=article.privateBell?privateBellArticleView(article,translation):article.content;
+  if(translation)bindBellLanguageControls(controls,()=>{
+    resetBellImageGallery();
+    renderBellViewerContent(article);
+    if(privateBellOwner)void showBellImageGallery(article.id,privateBellOwner);
+  });
+}
+function privateBellArticleHTML(content,language='vi',loadPhotos=true){
   return String(content||'').trim().split(/\n\n+/).map(block=>{
     if(block.startsWith('## '))return '<h3>'+esc(block.slice(3))+'</h3>';
     const [directive,...lines]=block.split('\n');
     if(directive.startsWith('::photo ')){
       const id=directive.slice(8).trim();
-      if(/^\d{4}$/.test(id))return '<div class="bell-inline-photo" data-bell-photo="'+id+'"><p>'+esc(lines.join(' '))+'</p></div>';
+      if(/^\d{4}$/.test(id))return '<div class="bell-inline-photo"'+(loadPhotos?' data-bell-photo="'+id+'"':'')+'><p>'+esc(lines.join(' '))+'</p></div>';
     }
     if(directive.startsWith('::flow ')||directive.startsWith('::form ')){
       const flow=directive.startsWith('::flow ');
@@ -2927,7 +3036,8 @@ function privateBellArticleHTML(content){
           return ['<li><a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a></li>'];
         }catch(error){return []}
       });
-      return links.length?'<nav class="bell-official-sources" aria-label="Nguồn chính thức"><h4>Nguồn chính thức</h4><ul>'+links.join('')+'</ul></nav>':'';
+      const title=language==='ja'?'公式情報':'Nguồn chính thức';
+      return links.length?'<nav class="bell-official-sources" aria-label="'+title+'"><h4>'+title+'</h4><ul>'+links.join('')+'</ul></nav>':'';
     }
     return '<p>'+esc(block).replace(/\n/g,'<br>')+'</p>';
   }).join('');
@@ -2971,7 +3081,11 @@ function renderKnowledgeSections(){
   const shown=ui.knowledgeFilter==='Tất cả'?KNOWLEDGE_CATS:[ui.knowledgeFilter];
   return privateBellNotice()+'<div class="knowledge-filter"><span>THƯ VIỆN KIẾN THỨC</span><div class="filter-chips">'+['Tất cả',...KNOWLEDGE_CATS].map(c=>'<button data-knowledge-filter="'+esc(c)+'" class="'+(ui.knowledgeFilter===c?'active':'')+'">'+esc(c)+'</button>').join('')+'</div></div><div class="knowledge-sections '+(shown.length===1?'kf-single':'')+'">'+shown.map(c=>{
     const all=knowledgeArticles().filter(k=>knowledgeCategory(k)===c),folders=knowledgeFolderList(c),active=knowledgeFolderFor(c),folder=folders.find(f=>f.id===active);
-    const items=all.filter(k=>match(k.title+' '+String(k.content||'').replace(/<[^>]+>/g,' ')+' '+knowledgeFolderName(k)));
+    const items=all.filter(k=>{
+      const translation=bellArticleTranslation(k);
+      return match([k.title,String(k.content||'').replace(/<[^>]+>/g,' '),knowledgeFolderName(k),
+        translation?.title,translation?.content].join(' '));
+    });
     const visible=folder?items.filter(k=>knowledgeFolderId(k)===active):ui.search?items:items.filter(k=>!folders.some(f=>f.id===knowledgeFolderId(k)));
     const icon=c==='Cần học'?'✦':c==='Nghiệp vụ'?'▣':c==='Tiếng Nhật'?'あ':c==='Tiếng Trung'?'中':c==='Tiếng Anh'?'A':'💡';
     const grid=folder?'': '<div class="kf-grid">'+folders.map(f=>'<div class="kf-tile"><button class="kf-open" data-kf-open="'+esc(f.id)+'" data-kf-cat="'+esc(c)+'"><span class="kf-icon" aria-hidden="true">📁</span><span><b>'+esc(f.name)+'</b><small>'+all.filter(k=>knowledgeFolderId(k)===f.id).length+' nội dung</small></span></button><div class="kf-tile-actions"><button data-kf-rename="'+esc(f.id)+'" data-kf-cat="'+esc(c)+'" title="Đổi tên" aria-label="Đổi tên '+esc(f.name)+'">✎</button><button data-kf-delete="'+esc(f.id)+'" data-kf-cat="'+esc(c)+'" title="Xóa thư mục trống" aria-label="Xóa '+esc(f.name)+'">×</button></div></div>').join('')+'</div>';
@@ -5256,6 +5370,8 @@ function closeBellPresentation(){
   if(dialog?.open)dialog.close();
   const body=$('#bellPresentationBody');
   if(body)body.replaceChildren();
+  const title=$('#bellLessonTitle');
+  if(title)title.textContent='';
 }
 function openBellPresentation(index,presenting){
   if(!privateBellDeck||!privateBellOwner)return;
@@ -5271,25 +5387,43 @@ function renderBellPresentation(index){
   bellLessonIndex=Math.max(0,Math.min(deck.chapters.length,index));
   const chapter=deck.chapters[bellLessonIndex-1];
   const onMap=bellLessonIndex===0;
-  const arrow=bellLessonPresenting?'Kết thúc trình chiếu':'Trình chiếu';
+  const mode=deck.ja?bellGuideLanguage:'vi';
+  const phrase=(vi,ja)=>bellPhrase(vi,ja,mode);
+  const uiLabel=(vi,ja)=>mode==='ja'?ja:vi;
+  const arrow=bellLessonPresenting?uiLabel('Kết thúc trình chiếu','スライドを終了'):uiLabel('Trình chiếu','スライド表示');
   dialog.classList.toggle('presenting',bellLessonPresenting);
-  $('#bellLessonTitle').textContent=onMap?'Sơ đồ tư duy Bell Service':chapter.title;
-  const branch=(c,i)=>'<button type="button" class="bell-map-node" data-bell-branch="'+(i+1)+'"><strong>'+esc(c.title)+'</strong><small>'+esc(c.summary)+'</small></button>';
-  const map='<p class="bell-deck-intro">'+esc(deck.prompt)+'</p><div class="bell-map"><div class="bell-map-root">'+esc(deck.title)+'</div>'+
+  $('#bellLessonTitle').innerHTML=onMap?phrase('Sơ đồ tư duy Bell Service','ベルサービスのマインドマップ'):phrase(chapter.title,chapter.ja?.title);
+  const branch=(c,i)=>'<button type="button" class="bell-map-node" data-bell-branch="'+(i+1)+'">'+
+    '<strong>'+phrase(c.title,c.ja?.title)+'</strong><small>'+bellPhrase(c.summary,c.ja?.summary,mode==='ja'?'ja':'vi')+'</small></button>';
+  const map='<p class="bell-deck-intro">'+phrase(deck.prompt,deck.ja?.prompt)+'</p><div class="bell-map">'+
+    '<div class="bell-map-root">'+phrase(deck.title,deck.ja?.title)+'</div>'+
     '<div class="bell-map-side bell-map-left">'+deck.chapters.slice(0,4).map(branch).join('')+'</div>'+
     '<div class="bell-map-side bell-map-right">'+deck.chapters.slice(4).map((c,i)=>branch(c,i+4)).join('')+'</div></div>';
   const refs=chapter?(chapter.refs||[]).map(key=>privateBellArticles.find(a=>a.id==='bell-guide-'+key)).filter(Boolean):[];
-  const topic=chapter?'<p class="bell-deck-intro">'+esc(chapter.summary)+'</p><div class="bell-topic-points">'+
-    (chapter.points||[]).map(([label,description])=>'<section><h3>'+esc(label)+'</h3><p>'+esc(description)+'</p></section>').join('')+'</div>'+
-    '<div class="bell-deck-extras"><details><summary>Ghi chú trình bày</summary><p>'+esc(chapter.notes)+'</p></details>'+
-    '<details><summary>Câu hỏi ôn tập</summary><p>'+esc(chapter.question)+'</p><details><summary>Xem đáp án</summary><p>'+esc(chapter.answer)+'</p></details></details></div>'+
-    (refs.length?'<div class="bell-deck-references"><strong>Bài liên quan</strong>'+refs.map(a=>'<button type="button" data-bell-lesson-article="'+esc(a.id)+'">'+esc(a.title)+'</button>').join('')+'</div>':''):'';
-  panel.innerHTML=(onMap?map:topic)+'<nav class="bell-deck-nav" aria-label="Điều hướng trình chiếu">'+
-    '<button type="button" data-bell-nav="prev" '+(onMap?'disabled':'')+'>← Trước</button>'+
-    '<button type="button" data-bell-nav="map" '+(onMap?'disabled':'')+'>Sơ đồ</button>'+
-    '<span aria-live="polite">'+(onMap?'Tổng quan':bellLessonIndex+' / '+deck.chapters.length)+'</span>'+
+  const topic=chapter?'<p class="bell-deck-intro">'+phrase(chapter.summary,chapter.ja?.summary)+'</p><div class="bell-topic-points">'+
+    (chapter.points||[]).map(([label,description],i)=>{
+      const translated=chapter.ja?.points?.[i]||[];
+      return '<section><h3>'+phrase(label,translated[0])+'</h3><p>'+phrase(description,translated[1])+'</p></section>';
+    }).join('')+'</div>'+
+    '<div class="bell-deck-extras"><details><summary>'+phrase('Ghi chú trình bày','発表原稿')+'</summary><p>'+phrase(chapter.notes,chapter.ja?.notes)+'</p></details>'+
+    '<details><summary>'+phrase('Câu hỏi ôn tập','確認問題')+'</summary><p>'+phrase(chapter.question,chapter.ja?.question)+'</p>'+
+    '<details><summary>'+phrase('Xem đáp án','解答を見る')+'</summary><p>'+phrase(chapter.answer,chapter.ja?.answer)+'</p></details></details></div>'+
+    (refs.length?'<div class="bell-deck-references"><strong>'+phrase('Bài liên quan','関連記事')+'</strong>'+
+      refs.map(a=>'<button type="button" data-bell-lesson-article="'+esc(a.id)+'">'+phrase(a.title,bellArticleTranslation(a)?.title)+'</button>').join('')+'</div>':''):'';
+  panel.innerHTML=(deck.ja?'<div class="bell-language-controls" role="group" aria-label="Ngôn ngữ trình chiếu">'+bellLanguageButtons()+'</div>':'')+
+    (onMap?map:topic)+'<nav class="bell-deck-nav" aria-label="'+uiLabel('Điều hướng trình chiếu','スライド操作')+'">'+
+    '<button type="button" data-bell-nav="prev" '+(onMap?'disabled':'')+'>← '+uiLabel('Trước','前へ')+'</button>'+
+    '<button type="button" data-bell-nav="map" '+(onMap?'disabled':'')+'>'+uiLabel('Sơ đồ','マップ')+'</button>'+
+    '<span aria-live="polite">'+(onMap?uiLabel('Tổng quan','全体像'):bellLessonIndex+' / '+deck.chapters.length)+'</span>'+
     '<button type="button" data-bell-nav="view">'+arrow+'</button>'+
-    '<button type="button" data-bell-nav="next" '+(bellLessonIndex===deck.chapters.length?'disabled':'')+'>Tiếp →</button></nav>';
+    '<button type="button" data-bell-nav="next" '+(bellLessonIndex===deck.chapters.length?'disabled':'')+'>'+uiLabel('Tiếp','次へ')+' →</button></nav>';
+  bindBellLanguageControls(panel,()=>{
+    const openDetails=$$('details',panel).map(detail=>detail.open);
+    const scrollTop=panel.scrollTop;
+    renderBellPresentation(bellLessonIndex);
+    $$('details',panel).forEach((detail,index)=>{detail.open=!!openDetails[index]});
+    panel.scrollTop=scrollTop;
+  });
   $$('[data-bell-branch]',panel).forEach(button=>button.onclick=()=>renderBellPresentation(Number(button.dataset.bellBranch)));
   $$('[data-bell-lesson-article]',panel).forEach(button=>button.onclick=()=>{closeBellPresentation();void openViewer(button.dataset.bellLessonArticle)});
   $$('[data-bell-nav]',panel).forEach(button=>button.onclick=()=>{
@@ -5381,9 +5515,8 @@ async function openViewer(id){
   ann.tool='read';
   $$('[data-ann-tool]').forEach(b=>b.classList.toggle('active',b.dataset.annTool==='read'));
   $('#annotatorPaper').classList.add('read');
-  $('#viewerTitle').textContent=k.title;
   $('#viewerCategory').textContent=knowledgeCategory(k)+(knowledgeFolderName(k)?' / '+knowledgeFolderName(k):'');
-  $('#viewerContent').innerHTML=k.privateBell?privateBellArticleHTML(k.content):k.content;
+  renderBellViewerContent(k);
   $('#viewerModal').classList.add('open');
   annCtx.clearRect(0,0,annCanvas.width,annCanvas.height);
   let saved=null;
@@ -5499,6 +5632,9 @@ $('#jumpToBellImages').onclick=()=>{
 if($('#closeViewer'))$('#closeViewer').onclick=()=>{
   $('#viewerModal').classList.remove('open');
   resetBellImageGallery();
+  $('#bellArticleLanguage').replaceChildren();
+  $('#bellArticleLanguage').hidden=true;
+  $('#viewerTitle').textContent='';
   $('#viewerContent').replaceChildren();
   ann.key=null;
   ann.privateBellId=null;
