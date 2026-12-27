@@ -5290,9 +5290,9 @@ function renderBellPresentation(index){
     '<span aria-live="polite">'+(onMap?'Tổng quan':bellLessonIndex+' / '+deck.chapters.length)+'</span>'+
     '<button type="button" data-bell-nav="view">'+arrow+'</button>'+
     '<button type="button" data-bell-nav="next" '+(bellLessonIndex===deck.chapters.length?'disabled':'')+'>Tiếp →</button></nav>';
-  $('[data-bell-branch]',panel).forEach(button=>button.onclick=()=>renderBellPresentation(Number(button.dataset.bellBranch)));
-  $('[data-bell-lesson-article]',panel).forEach(button=>button.onclick=()=>{closeBellPresentation();void openViewer(button.dataset.bellLessonArticle)});
-  $('[data-bell-nav]',panel).forEach(button=>button.onclick=()=>{
+  $$('[data-bell-branch]',panel).forEach(button=>button.onclick=()=>renderBellPresentation(Number(button.dataset.bellBranch)));
+  $$('[data-bell-lesson-article]',panel).forEach(button=>button.onclick=()=>{closeBellPresentation();void openViewer(button.dataset.bellLessonArticle)});
+  $$('[data-bell-nav]',panel).forEach(button=>button.onclick=()=>{
     switch(button.dataset.bellNav){
       case 'prev': renderBellPresentation(bellLessonIndex-1);break;
       case 'next': renderBellPresentation(bellLessonIndex+1);break;
@@ -5352,7 +5352,7 @@ async function showBellImageGallery(articleId,owner){
       caption.textContent=row.caption;
       link.append(img);
       figure.append(link,caption);
-      const target=$('[data-bell-photo]',$('#viewerContent')).find(element=>element.dataset.bellPhoto===row.image_id);
+      const target=$$('[data-bell-photo]',$('#viewerContent')).find(element=>element.dataset.bellPhoto===row.image_id);
       if(target)target.prepend(figure);
       else{figures.append(figure);archiveCount++}
     }
