@@ -2721,9 +2721,11 @@ function rosterValidateStaff(raw){
   const validName=value=>typeof value==='string'&&value.trim()&&value.length<=80;
   const staff=raw.map(item=>{
     const aliases=item?.aliases??[];
+    const hiddenMonths=item?.hiddenMonths??[];
     if(!validName(item?.name)||item.nickname!=null&&!validName(item.nickname)||
-        !Array.isArray(aliases)||aliases.length>20||aliases.some(alias=>!validName(alias)))throw Error('Có tên đồng nghiệp không hợp lệ');
-    return {name:item.name.trim(),nickname:item.nickname?.trim()||'',aliases:[...new Set(aliases.map(alias=>alias.trim()))]};
+        !Array.isArray(aliases)||aliases.length>20||aliases.some(alias=>!validName(alias))||
+        !Array.isArray(hiddenMonths)||hiddenMonths.some(month=>typeof month!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)))throw Error('Có tên đồng nghiệp không hợp lệ');
+    return {name:item.name.trim(),nickname:item.nickname?.trim()||'',aliases:[...new Set(aliases.map(alias=>alias.trim()))],hiddenMonths:[...new Set(hiddenMonths)]};
   });
   return [...new Map(staff.map(item=>[item.name,item])).values()];
 }
@@ -2866,7 +2868,8 @@ function renderRoster(){
   const roster=rosterRead(),currentDate=rosterToday(),selected=ui.rosterDate||currentDate,d=calDate(selected),first=new Date(d.getFullYear(),d.getMonth(),1,12),days=Array.from({length:new Date(d.getFullYear(),d.getMonth()+1,0).getDate()},(_,i)=>calAdd(first,i)),prefix=selected.slice(0,7);
   const entries=roster.entries.filter(e=>e.date.startsWith(prefix));
   const staff=new Map(roster.staff.map(item=>[item.name,item]));
-  const names=[...new Set([...entries.map(e=>e.name),...staff.keys()])];
+  const additionalNames=roster.staff.filter(person=>!person.hiddenMonths.includes(prefix)).map(person=>person.name);
+  const names=[...new Set([...entries.map(e=>e.name),...additionalNames])];
   const search=rosterSearchKey(ui.rosterSearch);
   const visible=names.filter(name=>{
     const person=staff.get(name);
