@@ -641,6 +641,12 @@
   .bell-bi-pair>div+div{border-left:0;border-top:1px dashed var(--line);background:var(--soft)}
   .bell-bi-pair>div{padding:10px}
 }
+
+.kf-tile .bell-folder-japanese,.knowledge-card .bell-card-japanese{color:var(--muted);font-family:system-ui,sans-serif}
+.knowledge-card .bell-card-japanese{display:block;font-size:.8em;margin-top:.2em}
+#bellCourseReferences{margin:6px 18px 12px}
+#bellCourseReferences summary{cursor:pointer;color:var(--deep);font-weight:700}
+#bellCourseReferences .bell-deck-references{margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -649,7 +655,7 @@
   <section class="workspace"><header class="topbar"><button class="menu-button" id="menuButton">☰</button><label class="search-box">⌕<input id="globalSearch" placeholder="Tìm giao dịch, công việc, ghi chú..."></label><div class="top-actions"><button class="date-button" id="monthLabel"></button><button class="primary-button" id="addButton">＋ Thêm mới</button></div></header><main class="content" id="appContent"></main></section>
 </div>
 <dialog id="bellPresentationDialog" aria-labelledby="bellLessonTitle"><header class="bell-deck-header"><h2 id="bellLessonTitle" tabindex="-1"></h2><button type="button" id="closeBellPresentation" aria-label="Đóng sơ đồ tư duy">×</button></header><div id="bellPresentationBody"></div></dialog>
-<div class="modal-wrap" id="viewerModal"><div class="modal"><header><div><span id="viewerCategory"></span><h2 id="viewerTitle"></h2></div><button id="closeViewer">×</button></header><div id="bellArticleLanguage" class="bell-language-controls" role="group" aria-label="Ngôn ngữ bài đọc" hidden></div><div class="annotator-actions"><button data-ann-tool="read" class="active">Đọc</button><button data-ann-tool="pen">Bút</button><button data-ann-tool="highlight">Highlight</button><button data-ann-tool="eraser">Tẩy</button><input type="color" id="annColor" value="#ed6e9e"><button id="annUndo">↶</button><button id="annClear">Xóa hết</button><button id="annSave">Lưu</button><button type="button" id="jumpToBellImages" hidden>Ảnh tư liệu</button></div><div class="annotator-paper read" id="annotatorPaper"><div class="knowledge-document" id="viewerContent"></div><canvas id="annotationCanvas" width="1200" height="900"></canvas></div><section id="bellImageGallery" class="bell-image-gallery" aria-label="Ảnh tư liệu" hidden></section></div></div>
+<div class="modal-wrap" id="viewerModal"><div class="modal"><header><div><span id="viewerCategory"></span><h2 id="viewerTitle"></h2></div><button id="closeViewer">×</button></header><div id="bellArticleLanguage" class="bell-language-controls" role="group" aria-label="Ngôn ngữ bài đọc" hidden></div><details id="bellCourseReferences" hidden></details><div class="annotator-actions"><button data-ann-tool="read" class="active">Đọc</button><button data-ann-tool="pen">Bút</button><button data-ann-tool="highlight">Highlight</button><button data-ann-tool="eraser">Tẩy</button><input type="color" id="annColor" value="#ed6e9e"><button id="annUndo">↶</button><button id="annClear">Xóa hết</button><button id="annSave">Lưu</button><button type="button" id="jumpToBellImages" hidden>Ảnh tư liệu</button></div><div class="annotator-paper read" id="annotatorPaper"><div class="knowledge-document" id="viewerContent"></div><canvas id="annotationCanvas" width="1200" height="900"></canvas></div><section id="bellImageGallery" class="bell-image-gallery" aria-label="Ảnh tư liệu" hidden></section></div></div>
 <div class="modal-wrap" id="taskModal"><div class="modal modal-narrow task-modal"><header><div class="task-modal-title"><span class="task-modal-icon">✓</span><h2 id="taskModalHeading">Thêm công việc</h2></div><button id="closeTaskModal">×</button></header><div class="task-modal-body">
   <div class="task-modal-field"><label for="newTaskKind">Loại lịch</label><select id="newTaskKind"><option value="task">Công việc / học tập</option><option value="shift">Ca làm</option><option value="off">Ngày nghỉ</option></select></div>
   <div class="task-modal-field" id="taskTitleField"><label>Tên công việc</label><input id="newTaskTitle" placeholder="Ví dụ: Hoàn thành báo cáo tuần"></div>
@@ -2963,6 +2969,7 @@ function clearPrivateBellKnowledge(){
     resetBellImageGallery();
     $('#bellArticleLanguage').replaceChildren();
     $('#bellArticleLanguage').hidden=true;
+    renderBellCourseReferences(null);
     $('#viewerContent').textContent='';
     $('#viewerTitle').textContent='';
     $('#viewerCategory').textContent='';
@@ -3035,6 +3042,15 @@ function privateBellArticleView(article,translation){
   }
   return '<div class="bell-bi-article">'+sections.join('')+'</div>';
 }
+function renderBellCourseReferences(article){
+  const panel=$('#bellCourseReferences');
+  const ids=article?.privateBell?privateBellDeck?.curriculum?.links?.[article.id]:null;
+  const related=(Array.isArray(ids)?ids:[]).map(id=>privateBellArticles.find(row=>row.id===id)).filter(Boolean);
+  panel.hidden=!related.length;
+  panel.innerHTML=related.length?'<summary>'+bellPhrase('Bài nghiệp vụ liên quan','関連する業務資料')+'</summary><div class="bell-deck-references">'+
+    related.map(row=>'<button type="button" data-bell-related="'+esc(row.id)+'">'+bellPhrase(row.title,bellArticleTranslation(row)?.title)+'</button>').join('')+'</div>':'';
+  $$('[data-bell-related]',panel).forEach(button=>button.onclick=()=>void openViewer(button.dataset.bellRelated));
+}
 function renderBellViewerContent(article){
   const translation=bellArticleTranslation(article);
   const controls=$('#bellArticleLanguage');
@@ -3049,6 +3065,7 @@ function renderBellViewerContent(article){
   }
   $('#viewerTitle').innerHTML=bellPhrase(article.title,translation?.title);
   $('#viewerContent').innerHTML=article.privateBell?privateBellArticleView(article,translation):article.content;
+  renderBellCourseReferences(article);
   if(translation)bindBellLanguageControls(controls,()=>{
     resetBellImageGallery();
     renderBellViewerContent(article);
@@ -3099,7 +3116,13 @@ function privateBellNotice(){
   if(!rosterUser)return '<div class="roster-auth-panel"><div><strong>Sổ tay Bell Service</strong><small>Đăng nhập bằng tài khoản lịch riêng để mở các chuyên đề nghiệp vụ.</small></div><div class="cal-add-actions"><button type="button" data-work-view="roster">Đăng nhập</button></div></div>';
   if(privateBellError)return '<div class="roster-auth-panel"><div><strong>Chưa tải được sổ tay Bell Service</strong></div><div class="cal-add-actions"><button type="button" id="retryPrivateBell">Tải lại</button></div></div>';
   if(!privateBellArticles.length)return '';
-  return '<div class="roster-auth-panel"><div><strong>Sổ tay Bell Service</strong><small>'+privateBellArticles.length+' bài trong thư viện riêng của bạn</small></div>'+(privateBellDeck?'<div class="cal-add-actions"><button type="button" id="openBellMindmap">Sơ đồ tư duy</button><button type="button" id="startBellPresentation">Trình chiếu</button></div>':'')+'</div>';
+  const indexId=privateBellDeck?.curriculum?.indexId;
+  const training=indexId&&privateBellArticles.some(row=>row.id===indexId);
+  const lessons=privateBellArticles.filter(row=>row.id.startsWith('bell-guide-course-')).length;
+  return '<div class="roster-auth-panel"><div><strong>Sổ tay Bell Service</strong><small>'+
+    (training?lessons+' bài theo checklist đào tạo':privateBellArticles.length+' bài trong thư viện riêng của bạn')+'</small></div>'+
+    (privateBellDeck?'<div class="cal-add-actions">'+(training?'<button type="button" id="openBellCourseIndex">Lộ trình đào tạo</button>':'')+
+      '<button type="button" id="openBellMindmap">Sơ đồ tư duy</button><button type="button" id="startBellPresentation">Trình chiếu</button></div>':'')+'</div>';
 }
 function knowledgeCategory(k){return String(k.category||'Cần học').split(KNOWLEDGE_FOLDER_SEP)[0]}
 function knowledgeFolderId(k){return String(k.category||'').split(KNOWLEDGE_FOLDER_SEP)[1]||''}
@@ -3110,17 +3133,25 @@ function knowledgeFolderList(cat){
   data.knowledge.filter(k=>k.category===KNOWLEDGE_FOLDER_TAG).forEach(k=>{
     try{const info=JSON.parse(k.content);if(info.category!==cat)return;if(info.deleted)m.delete(k.id);else m.set(k.id,{id:k.id,name:k.title,category:cat})}catch(e){}
   });
-  return [...m.values()];
+  const curriculum=cat==='Nghiệp vụ'?privateBellDeck?.curriculum?.folders:null;
+  if(!Array.isArray(curriculum)||!curriculum.length)return [...m.values()];
+  const assigned=new Set(knowledgeArticles().filter(k=>knowledgeCategory(k)===cat).map(knowledgeFolderId));
+  const training=curriculum.map(({id,name,ja})=>({id,name,ja,category:cat,bellCourse:true}));
+  const other=[...m.values()].filter(f=>!f.id.startsWith('kf-preset-')||assigned.has(f.id)||
+    data.knowledge.some(k=>k.id===f.id&&k.category===KNOWLEDGE_FOLDER_TAG));
+  return [...training,...other];
 }
 function knowledgeFolderName(k){return knowledgeFolderList(knowledgeCategory(k)).find(f=>f.id===knowledgeFolderId(k))?.name||''}
-function knowledgeFolderOptions(cat,selected=''){
-  return '<option value="">Không có thư mục</option>'+knowledgeFolderList(cat).map(f=>'<option value="'+esc(f.id)+'" '+(selected===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('');
+function knowledgeFolderOptions(cat,selected='',privateBell=false){
+  return '<option value="">Không có thư mục</option>'+knowledgeFolderList(cat).filter(f=>!f.bellCourse||privateBell).map(f=>'<option value="'+esc(f.id)+'" '+(selected===f.id?'selected':'')+'>'+esc(f.name)+'</option>').join('');
 }
 function knowledgeFolderFor(cat){return ui.knowledgeFilter===cat&&knowledgeFolderList(cat).some(f=>f.id===ui.knowledgeFolder)?ui.knowledgeFolder:''}
 function knowledgeItemCard(k){
   const remove=k.privateBell?'':'<button class="card-delete" data-del-knowledge="'+esc(k.id)+'" title="Xóa">×</button>';
   const preview=k.privateBell?'<p>'+esc(String(k.content||'').split('\n\n')[0])+'</p>':k.content||'';
-  return '<article class="knowledge-card">'+remove+'<h3>'+esc(k.title)+'</h3><div class="knowledge-preview">'+preview+'</div><footer>'+esc(knowledgeFolderName(k)||'Chưa phân thư mục')+(k.privateBell?' · Riêng tư':'')+(k.files?.length?' · 📎 '+k.files.length+' tệp':'')+'</footer><div class="kf-actions"><button data-open-knowledge="'+esc(k.id)+'">Mở & chú thích</button><button data-move-knowledge="'+esc(k.id)+'" title="Chuyển thư mục">Chuyển</button></div></article>';
+  const courseTitle=k.privateBell&&k.id.startsWith('bell-guide-course-')?bellArticleTranslation(k)?.title:null;
+  const subtitle=courseTitle?'<span lang="ja" class="bell-card-japanese">'+esc(courseTitle.replace(/^\d+ · /,''))+'</span>':'';
+  return '<article class="knowledge-card">'+remove+'<h3>'+esc(k.title)+subtitle+'</h3><div class="knowledge-preview">'+preview+'</div><footer>'+esc(knowledgeFolderName(k)||'Chưa phân thư mục')+(k.privateBell?' · Riêng tư':'')+(k.files?.length?' · 📎 '+k.files.length+' tệp':'')+'</footer><div class="kf-actions"><button data-open-knowledge="'+esc(k.id)+'">Mở & chú thích</button><button data-move-knowledge="'+esc(k.id)+'" title="Chuyển thư mục">Chuyển</button></div></article>';
 }
 function renderKnowledgeSections(){
   const shown=ui.knowledgeFilter==='Tất cả'?KNOWLEDGE_CATS:[ui.knowledgeFilter];
@@ -3133,8 +3164,13 @@ function renderKnowledgeSections(){
     });
     const visible=folder?items.filter(k=>knowledgeFolderId(k)===active):ui.search?items:items.filter(k=>!folders.some(f=>f.id===knowledgeFolderId(k)));
     const icon=c==='Cần học'?'✦':c==='Nghiệp vụ'?'▣':c==='Tiếng Nhật'?'あ':c==='Tiếng Trung'?'中':c==='Tiếng Anh'?'A':'💡';
-    const grid=folder?'': '<div class="kf-grid">'+folders.map(f=>'<div class="kf-tile"><button class="kf-open" data-kf-open="'+esc(f.id)+'" data-kf-cat="'+esc(c)+'"><span class="kf-icon" aria-hidden="true">📁</span><span><b>'+esc(f.name)+'</b><small>'+all.filter(k=>knowledgeFolderId(k)===f.id).length+' nội dung</small></span></button><div class="kf-tile-actions"><button data-kf-rename="'+esc(f.id)+'" data-kf-cat="'+esc(c)+'" title="Đổi tên" aria-label="Đổi tên '+esc(f.name)+'">✎</button><button data-kf-delete="'+esc(f.id)+'" data-kf-cat="'+esc(c)+'" title="Xóa thư mục trống" aria-label="Xóa '+esc(f.name)+'">×</button></div></div>').join('')+'</div>';
-    return '<section class="knowledge-section"><header><div class="category-icon">'+icon+'</div><span><b>'+esc(c)+'</b><small>'+all.length+' nội dung · '+folders.length+' thư mục</small></span></header><div class="kf-toolbar">'+(folder?'<button data-kf-back="'+esc(c)+'">‹ '+esc(c)+'</button><strong>📁 '+esc(folder.name)+'</strong><button data-kf-add-article="'+esc(active)+'" data-kf-cat="'+esc(c)+'">＋ Kiến thức</button>':'<button data-kf-create="'+esc(c)+'">＋ Thư mục con</button>')+'</div>'+grid+'<div class="kf-list-label">'+(folder?'Nội dung trong thư mục':ui.search?'Kết quả tìm kiếm':'Nội dung chưa phân thư mục')+'</div><div class="knowledge-list">'+(visible.map(knowledgeItemCard).join('')||'<div class="empty-state">'+(ui.search?'Không tìm thấy nội dung':'Chưa có nội dung')+'</div>')+'</div></section>';
+    const grid=folder?'':'<div class="kf-grid">'+folders.map(f=>{
+      const count=all.filter(k=>knowledgeFolderId(k)===f.id).length;
+      const titleJa=f.ja?'<small lang="ja" class="bell-folder-japanese">'+esc(f.ja)+'</small>':'';
+      const actions=f.bellCourse?'':'<div class="kf-tile-actions"><button data-kf-rename="'+esc(f.id)+'" data-kf-cat="'+esc(c)+'" title="Đổi tên" aria-label="Đổi tên '+esc(f.name)+'">✎</button><button data-kf-delete="'+esc(f.id)+'" data-kf-cat="'+esc(c)+'" title="Xóa thư mục trống" aria-label="Xóa '+esc(f.name)+'">×</button></div>';
+      return '<div class="kf-tile"><button class="kf-open" data-kf-open="'+esc(f.id)+'" data-kf-cat="'+esc(c)+'"><span class="kf-icon" aria-hidden="true">📁</span><span><b>'+esc(f.name)+'</b>'+titleJa+'<small>'+count+' nội dung</small></span></button>'+actions+'</div>';
+    }).join('')+'</div>';
+    return '<section class="knowledge-section"><header><div class="category-icon">'+icon+'</div><span><b>'+esc(c)+'</b><small>'+all.length+' nội dung · '+folders.length+' thư mục</small></span></header><div class="kf-toolbar">'+(folder?'<button data-kf-back="'+esc(c)+'">‹ '+esc(c)+'</button><strong>📁 '+esc(folder.name)+'</strong>'+(folder.bellCourse?'':'<button data-kf-add-article="'+esc(active)+'" data-kf-cat="'+esc(c)+'">＋ Kiến thức</button>'):'<button data-kf-create="'+esc(c)+'">＋ Thư mục con</button>')+'</div>'+grid+'<div class="kf-list-label">'+(folder?'Nội dung trong thư mục':ui.search?'Kết quả tìm kiếm':'Nội dung chưa phân thư mục')+'</div><div class="knowledge-list">'+(visible.map(knowledgeItemCard).join('')||'<div class="empty-state">'+(ui.search?'Không tìm thấy nội dung':'Chưa có nội dung')+'</div>')+'</div></section>';
   }).join('')+'</div>';
 }
 function knowledgeOpenEditor(cat,id=''){
@@ -3152,8 +3188,8 @@ function knowledgeMetaModal(mode,cat,id=''){
   $('#kfFolderNameRow').hidden=mode==='move';$('#kfMoveRows').hidden=mode!=='move';
   const name=$('#kfFolderName'),category=$('#kfMoveCategory'),dest=$('#kfMoveFolder');
   name.value=folder?.name||'';name.required=mode!=='move';category.value=article?knowledgeCategory(article):cat;
-  dest.innerHTML=knowledgeFolderOptions(category.value,article?knowledgeFolderId(article):'');
-  category.onchange=()=>{dest.innerHTML=knowledgeFolderOptions(category.value)};
+  dest.innerHTML=knowledgeFolderOptions(category.value,article?knowledgeFolderId(article):'',!!article?.privateBell);
+  category.onchange=()=>{dest.innerHTML=knowledgeFolderOptions(category.value,'',!!article?.privateBell)};
   $('#kfModalError').textContent='';
   form.onsubmit=async e=>{
     e.preventDefault();
@@ -3196,6 +3232,8 @@ async function knowledgeWriteFolder(id,category,name,deleted){
   data.knowledge=data.knowledge.filter(k=>k.id!==id);data.knowledge.unshift(row);saveLocalCache();return true;
 }
 function bindKnowledgeFolders(){
+  const courseIndex=$('#openBellCourseIndex');
+  if(courseIndex)courseIndex.onclick=()=>void openViewer(privateBellDeck.curriculum.indexId);
   const map=$('#openBellMindmap');if(map)map.onclick=()=>openBellPresentation(0,false);
   const present=$('#startBellPresentation');if(present)present.onclick=()=>openBellPresentation(0,true);
   const retry=$('#retryPrivateBell');if(retry)retry.onclick=async()=>{retry.disabled=true;await rosterCloudRefresh();render()};
@@ -5558,6 +5596,7 @@ async function openViewer(id){
   ann.key='k'+id;
   ann.privateBellId=k.privateBell?id:null;
   const viewerKey=ann.key;
+  $('#bellCourseReferences').open=false;
   ann.undo=[];
   ann.tool='read';
   $$('[data-ann-tool]').forEach(b=>b.classList.toggle('active',b.dataset.annTool==='read'));
@@ -5681,6 +5720,7 @@ if($('#closeViewer'))$('#closeViewer').onclick=()=>{
   resetBellImageGallery();
   $('#bellArticleLanguage').replaceChildren();
   $('#bellArticleLanguage').hidden=true;
+  renderBellCourseReferences(null);
   $('#viewerTitle').textContent='';
   $('#viewerContent').replaceChildren();
   ann.key=null;
